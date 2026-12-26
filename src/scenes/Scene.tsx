@@ -14,8 +14,7 @@ import SettingsScene from "../scenes/SettingsScene";
 import NotificationContext from "../contexts/NotificationContext";
 import { getTranslation } from "../contexts/LocaleContext";
 import StatusScene from "./StatusScene";
-const electronSettings = window.require("electron-settings");
-const powerMonitor = window.require("electron").remote.powerMonitor;
+const electronSettings = window.ryzenController.settings;
 
 const settingsSaveSuccessText = getTranslation(
   "notification.settingsSaveSuccess",
@@ -61,36 +60,40 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
       });
     }
 
-    powerMonitor.on("unlock-screen", () => {
-      const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onSessionResume`);
-      if (presetName) {
-        executeRyzenAdjUsingPreset(presetName);
+    this.unsubscribePowerEvents = window.ryzenController.onPowerEvent(powerEvent => {
+      if (powerEvent === "unlock-screen") {
+        const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onSessionResume`);
+        if (presetName) executeRyzenAdjUsingPreset(presetName);
+      }
+      if (window.ryzenController.platform === "win32") {
+        this.handleBatteryStatusChange(powerEvent);
       }
     });
+  }
 
-    if (window.require("os").platform() === "win32") {
-      this.handleBatteryStatusChange();
-    }
+  private unsubscribePowerEvents?: () => void;
+
+  componentWillUnmount() {
+    if (this.unsubscribePowerEvents) this.unsubscribePowerEvents();
   }
 
   componentDidUpdate() {
     persistentSave(this.state);
   }
 
-  handleBatteryStatusChange() {
-    powerMonitor.on("on-ac", () => {
+  handleBatteryStatusChange(powerEvent: string) {
+    if (powerEvent === "on-ac") {
       const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onLaptopPluggedIn`);
       if (presetName) {
         executeRyzenAdjUsingPreset(presetName);
       }
-    });
-
-    powerMonitor.on("on-battery", () => {
+    }
+    if (powerEvent === "on-battery") {
       const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onLaptopPluggedOut`);
       if (presetName) {
         executeRyzenAdjUsingPreset(presetName);
       }
-    });
+    }
   }
 
   updateLatestSettings() {

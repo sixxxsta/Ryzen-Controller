@@ -9,8 +9,8 @@ import NotificationContext from "../contexts/NotificationContext";
 import PresetsOnlineContext from "../contexts/PresetsOnline";
 import { getTranslation, variablesInTranslation } from "../contexts/LocaleContext";
 import AppVersion from "../contexts/AppVersion";
-const uikit = window.require("uikit");
-const electronSettings = window.require("electron-settings");
+const uikit = require("uikit");
+const electronSettings = window.ryzenController.settings;
 
 const votedPresetsSettingsKey = `${AppVersion.string}.votedPresets`;
 const confirmVoteText = getTranslation("PresetsScene.confirmVote", "Are you sure to {vote} this preset?");

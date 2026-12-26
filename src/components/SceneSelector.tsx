@@ -73,7 +73,7 @@ function SceneSelector() {
 function openExternal(url: string) {
   return function openExternalNow(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
-    window.require("electron").remote.shell.openExternal(url);
+    window.ryzenController.openExternal(url).catch(error => console.error("Unable to open external link.", error));
     return false;
   };
 }

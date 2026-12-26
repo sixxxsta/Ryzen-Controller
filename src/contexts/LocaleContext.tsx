@@ -1,9 +1,8 @@
 import { createContext } from "react";
 import LocaleTranslations from "../locales/LocaleTranslations";
 import AppVersion from "./AppVersion";
-const fs = window.require("fs");
 
-const electronSettings = window.require("electron-settings");
+const electronSettings = window.ryzenController.settings;
 const localeSettingsKey = `${AppVersion.string}.locale`;
 
 const LocaleContext = createContext({
@@ -21,38 +20,15 @@ LocaleContext.displayName = "LocaleContext";
  * @param fallback The fallback message for the given message id
  */
 function addKeyToLocale(_id: string, _currentLocale: string, _fallback: string | undefined): void {
-  let id = _id;
-  let currentLocale = _currentLocale;
-  let fallback = _fallback;
-  let localeFile = `src/locales/${_currentLocale}.json`;
-
-  let inter = setInterval(() => {
-    let lock = electronSettings.get("lock");
-    if (lock) {
-      return;
-    }
-    clearInterval(inter);
-    electronSettings.set("lock", true);
-    console.log(`Writting key ${id} to locale ${currentLocale}...`);
-    fs.readFile(localeFile, (err: string | null, data: string) => {
-      if (err) {
-        console.warn(err);
-        return;
-      }
-      let localeTranslation = JSON.parse(data);
-      localeTranslation[id] = "";
-      if (currentLocale === "en" && fallback) {
-        localeTranslation[id] = fallback;
-      }
-      fs.writeFile(localeFile, JSON.stringify(localeTranslation, null, 2), function(err: string | null) {
-        electronSettings.delete("lock");
-        if (err) {
-          console.log("error", err);
-          return;
+  setTimeout(() => {
+    window.ryzenController
+      .writeMissingLocaleKey(_currentLocale, _id, _fallback)
+      .then(written => {
+        if (written) {
+          console.log(`Written key ${_id} to locale ${_currentLocale}.`);
         }
-        console.log(`Written key ${id} to locale ${currentLocale}.`);
-      });
-    });
+      })
+      .catch(error => console.error("Unable to write missing locale key.", error));
   }, 1000);
 }
 

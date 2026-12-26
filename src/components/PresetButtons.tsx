@@ -125,8 +125,7 @@ class PresetButtons extends React.Component<PresetButtonsProps, {}> {
       const uploadPresetConfirmationTextVariable = variablesInTranslation(uploadPresetConfirmationText, {
         preset: this.props.presetName,
       });
-      window
-        .require("uikit")
+      require("uikit")
         .modal.confirm(uploadPresetConfirmationTextVariable)
         .then(() => {
           presetsOnlineContext

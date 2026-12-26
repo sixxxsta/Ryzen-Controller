@@ -1,16 +1,14 @@
 import { createContext } from "react";
 import { getOptionDefinition, executeRyzenAdj, createRyzenAdjCommandLine } from "./RyzenAdjContext";
-import { isNumber } from "util";
 import compareVersions from "compare-versions";
 import NotificationContext from "./NotificationContext";
 import { getTranslation } from "./LocaleContext";
 import AppVersion from "./AppVersion";
 
-const isDev = window.require("electron-is-dev");
-const electronSettings = window.require("electron-settings");
-const reApplyPeriodicallySettingsKey = `${AppVersion.string}.reApplyPeriodically`;
+const isDev = window.ryzenController.isDev;
+const electronSettings = window.ryzenController.settings;
 const appContextSettingsKey = `${AppVersion.string}.appContext`;
-const fileSystem = window.require("fs");
+let reApplyPeriodicallyInterval: ReturnType<typeof setInterval> | false = false;
 
 const invalidPresetText = getTranslation("appContext.invalidPreset", "Unable to apply invalid preset");
 const newReleaseAvailableText = getTranslation(
@@ -38,7 +36,7 @@ const defaultPreset = {
 };
 
 const getRyzenAdjExecutablePath = function(): string {
-  const cwd = window.require("electron").remote.app.getAppPath();
+  const cwd = window.ryzenController.getAppPath();
   let path: string | undefined = electronSettings.get(appContextSettingsKey)?.settings?.ryzenAdjPath;
 
   if (path) {
@@ -63,63 +61,7 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
       win32: true,
     },
     apply(toBeEnabled) {
-      const platform: "win32" | "linux" = window.require("os").platform();
-      const AutoLaunch = window.require("auto-launch");
-      let autoLaunch = new AutoLaunch({
-        name: "Ryzen Controller",
-      });
-
-      return new Promise((res, rej) => {
-        if (platform === "linux") {
-          return autoLaunch.isEnabled().then((isEnabled: boolean) => {
-            try {
-              if (isEnabled) {
-                autoLaunch.disable();
-              }
-              if (toBeEnabled) {
-                autoLaunch.enable();
-              }
-              return true;
-            } catch (error) {
-              return error;
-            }
-          });
-        } else if (platform === "win32") {
-          // Ensure the old autolaunch has been deleted.
-          autoLaunch.isEnabled().then((isEnabled: boolean) => {
-            try {
-              if (isEnabled) {
-                autoLaunch.disable();
-              }
-            } catch (error) {
-              console.log(error);
-            }
-          });
-
-          // Handle new auto launch system.
-
-          // C:\git\ryzen-controller\dist\win-unpacked\resources\app.asar\..\app.asar.unpacked\
-          // workaround with vbs, since admin permissions exe is not suitable for autostart
-          let ryzenControllerPath = window
-            .require("electron")
-            .remote.app.getAppPath()
-            .split("\\");
-          delete ryzenControllerPath[ryzenControllerPath.length - 1];
-          ryzenControllerPath = ryzenControllerPath.join("\\");
-          const autostartVBS = ryzenControllerPath + "app.asar.unpacked\\build\\bin\\Ryzen Controller Autostart.vbs";
-
-          try {
-            window.require("electron").remote.app.setLoginItemSettings({
-              openAtLogin: toBeEnabled,
-              path: autostartVBS,
-            });
-          } catch (error) {
-            console.error(error);
-            rej(error);
-          }
-          res(true);
-        }
-      });
+      return window.ryzenController.setAutoStart(!!toBeEnabled);
     },
   },
   minimizeOnLaunch: {
@@ -177,33 +119,30 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
     apply(seconds) {
       // @ts-ignore
       let parsedSeconds: number = parseInt(seconds) >= 0 ? parseInt(seconds) * 1000 : 0;
-      if (!isNumber(parsedSeconds)) {
+      if (!Number.isFinite(parsedSeconds)) {
         return new Promise((resolve, reject) => {
           reject("ERROR: Value must be of number type.");
         });
       }
       return new Promise((resolve, reject) => {
         try {
-          let intervalId = electronSettings.get(reApplyPeriodicallySettingsKey);
-          clearInterval(intervalId);
-          intervalId = false;
-          electronSettings.set(reApplyPeriodicallySettingsKey, false);
+          if (reApplyPeriodicallyInterval !== false) {
+            clearInterval(reApplyPeriodicallyInterval);
+            reApplyPeriodicallyInterval = false;
+          }
 
           if (parsedSeconds <= 0) {
             resolve(false);
             return;
           }
 
-          electronSettings.set(
-            reApplyPeriodicallySettingsKey,
-            setInterval(() => {
-              let preset = electronSettings.get(appContextSettingsKey).currentSettings;
-              if (!isPresetValid(preset)) {
-                return;
-              }
-              executeRyzenAdj(createRyzenAdjCommandLine(preset), false);
-            }, parsedSeconds)
-          );
+          reApplyPeriodicallyInterval = setInterval(() => {
+            let preset = electronSettings.get(appContextSettingsKey).currentSettings;
+            if (!isPresetValid(preset)) {
+              return;
+            }
+            executeRyzenAdj(createRyzenAdjCommandLine(preset), false);
+          }, parsedSeconds);
           resolve(true);
         } catch (error) {
           reject(error);
@@ -231,7 +170,7 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
     apply(seconds) {
       // @ts-ignore
       let parsedSeconds: number = parseInt(seconds);
-      if (!isNumber(parsedSeconds)) {
+      if (!Number.isFinite(parsedSeconds)) {
         return new Promise((resolve, reject) => {
           reject("ERROR: Value must be of number type.");
         });
@@ -256,8 +195,9 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
         if (!path) {
           path = getRyzenAdjExecutablePath();
         }
-        if (!fileSystem.existsSync(path)) {
+        if (typeof path !== "string" || !window.ryzenController.fileExists(path)) {
           reject(ryzenAdjPathWrongPathText);
+          return;
         }
         resolve(true);
       });
@@ -397,9 +337,11 @@ const RyzenControllerAppContext = createContext<RyzenControllerAppContextType>(c
 RyzenControllerAppContext.displayName = "RyzenControllerAppContext";
 
 const persistentSave = function(context: RyzenControllerAppContextType) {
-  let savedContext: RyzenControllerAppContextType = {
-    ...context,
+  const savedContext = {
+    latestSettings: context.latestSettings,
     currentSettings: context.latestSettings,
+    presets: context.presets,
+    settings: context.settings,
   };
   electronSettings.set(appContextSettingsKey, savedContext);
 };

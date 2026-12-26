@@ -1,5 +1,4 @@
 const UIkit = require("uikit");
-const app = window.require("electron").remote.app;
 
 type SystemNotifications = Array<Notification>;
 type GroupedSystemNotifications = {
@@ -24,8 +23,7 @@ type NotificationSettingsType = {
 };
 
 const custom = function(settings: NotificationSettingsType): void {
-  const window = app.getWindow();
-  if (window.isVisible() && !window.isMinimized()) {
+  if (window.ryzenController.isWindowVisible()) {
     if (settings.group) {
       UIkit.notification.closeAll(settings.group);
     }
@@ -54,14 +52,7 @@ const custom = function(settings: NotificationSettingsType): void {
       requireInteraction: group === "none",
     });
     notif.onclick = () => {
-      const window = app.getWindow();
-      window.show();
-      if (window.isMinimized()) {
-        window.restore();
-      }
-      if (window.isVisible()) {
-        window.focus();
-      }
+      window.ryzenController.focusWindow().catch(error => console.error("Unable to focus the main window.", error));
     };
     systemNotifications[group].push(notif);
   }

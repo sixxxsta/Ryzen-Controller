@@ -4,7 +4,7 @@ import { ryzenAdjProcess } from "../contexts/RyzenAdjContext";
 import { getTranslation } from "../contexts/LocaleContext";
 import LightModeContext from "../contexts/LightModeContext";
 import { appContextSettingsKey, RyzenControllerSettingsDefinitions } from "../contexts/RyzenControllerAppContext";
-const electronSettings = window.require("electron-settings");
+const electronSettings = window.ryzenController.settings;
 
 enum State {
   Init,

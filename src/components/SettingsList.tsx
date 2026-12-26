@@ -11,7 +11,7 @@ class SettingsList extends React.PureComponent {
   };
 
   render() {
-    const platform: "win32" | "linux" = window.require("os").platform();
+    const platform = window.ryzenController.platform;
     return (
       <form className="uk-margin-left uk-margin-right">
         <RyzenControllerAppContext.Consumer>
@@ -21,7 +21,10 @@ class SettingsList extends React.PureComponent {
                 (key: string): React.ReactNode => {
                   // @ts-ignore
                   const settingKey: RyzenControllerSettingsNames = key;
-                  if (!RyzenControllerSettingsDefinitions[settingKey].compatibility[platform]) {
+                  if (
+                    (platform !== "win32" && platform !== "linux") ||
+                    !RyzenControllerSettingsDefinitions[settingKey].compatibility[platform]
+                  ) {
                     return null;
                   }
                   return (

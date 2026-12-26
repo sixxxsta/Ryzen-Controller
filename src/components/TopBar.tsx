@@ -69,7 +69,7 @@ function TopBar() {
  */
 function openExternal(url: string) {
   return function openExternalNow() {
-    window.require("electron").remote.shell.openExternal(url);
+    window.ryzenController.openExternal(url).catch(error => console.error("Unable to open external link.", error));
   };
 }
 

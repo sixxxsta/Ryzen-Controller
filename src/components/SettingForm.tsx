@@ -5,10 +5,6 @@ const currentPathText = getTranslation("settingForm.currentPath", "Current path:
 const browseBtnText = getTranslation("settingForm.browseBtn", "Browse");
 const windowsBinFileTypeText = getTranslation("settingForm.windowsBinFileType", "Windows Binary");
 
-type ElectronFileDialogType = {
-  filePaths?: Array<string>;
-};
-
 type SettingFormProps = {
   setting: RyzenControllerSettingDefinition;
   value: boolean | string | number;
@@ -69,28 +65,14 @@ class SettingForm extends React.PureComponent<SettingFormProps> {
 
   findFile(event: React.MouseEvent<HTMLButtonElement>): void {
     event.preventDefault();
-    const allowedFiles =
-      window.require("electron").remote.process.platform === "linux"
-        ? []
-        : [
-            {
-              name: windowsBinFileTypeText,
-              extensions: ["exe"],
-            },
-          ];
-    window
-      .require("electron")
-      .remote.dialog.showOpenDialog({
-        properties: ["onpenFile"],
-        filters: allowedFiles,
-      })
-      .then((data: ElectronFileDialogType) => {
-        if (!data.filePaths) {
-          return;
-        }
+    window.ryzenController
+      .selectExecutable(windowsBinFileTypeText)
+      .then(filePath => {
+        if (!filePath) return;
         // @ts-ignore
-        this.props.onChange({ target: { value: data.filePaths[0] } });
-      });
+        this.props.onChange({ target: { value: filePath } });
+      })
+      .catch(error => console.error("Unable to select RyzenAdj executable.", error));
   }
 }
 

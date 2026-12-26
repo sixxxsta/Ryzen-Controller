@@ -1,5 +1,28 @@
 /// <reference types="react-scripts" />
 
+interface Window {
+  ryzenController: {
+    platform: string;
+    isDev: boolean;
+    getAppPath(): string;
+    isWindowVisible(): boolean;
+    fileExists(filePath: string): boolean;
+    settings: {
+      get(key: string): any;
+      set(key: string, value: any): void;
+      delete(key: string): void;
+    };
+    getSystemInfo(): Promise<import("./contexts/SysInfoContext").SysInfoState>;
+    executeRyzenAdj(args: Array<string>): Promise<string>;
+    setAutoStart(enabled: boolean): Promise<boolean>;
+    selectExecutable(label: string): Promise<string | null>;
+    openExternal(url: string): Promise<void>;
+    writeMissingLocaleKey(locale: string, id: string, fallback?: string): Promise<boolean>;
+    focusWindow(): Promise<void>;
+    onPowerEvent(callback: (event: "unlock-screen" | "on-ac" | "on-battery") => void): () => void;
+  };
+}
+
 /* Add language here */
 type AvailableLanguages = "en" | "fr" | "ch" | "de" | "tr" | "ko";
 

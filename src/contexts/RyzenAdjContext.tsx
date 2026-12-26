@@ -1,5 +1,4 @@
 import NotificationContext from "./NotificationContext";
-import { getRyzenAdjExecutablePath } from "./RyzenControllerAppContext";
 import { getTranslation } from "./LocaleContext";
 
 const RyzenAdjOptionDefinitions: Array<RyzenAdjOptionDefinition> = [
@@ -225,20 +224,14 @@ export const ryzenAdjProcess = function(parameters: Array<string>): Promise<stri
       return;
     }
 
-    const child = window.require("child_process").execFile;
-    const executablePath = getRyzenAdjExecutablePath();
-
-    console.log(`${executablePath} ${parameters.join(" ")}`);
-
-    child(executablePath, parameters, function(err: string, data: Buffer) {
-      const output = data?.toString();
-      if (err) {
-        rej({ error: err, output });
-      } else if (output) {
-        res(output);
-      }
-      res("no output");
-    });
+    console.log(`RyzenAdj ${parameters.join(" ")}`);
+    window.ryzenController
+      .executeRyzenAdj(parameters)
+      .then(output => res(output || "no output"))
+      .catch(error => {
+        const output = error && typeof error.output === "string" ? error.output : "";
+        rej({ error, output });
+      });
   });
 };
 

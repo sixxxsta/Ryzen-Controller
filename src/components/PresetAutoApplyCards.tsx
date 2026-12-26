@@ -48,7 +48,7 @@ class PresetAutoApplyCards extends React.PureComponent {
           const presetNames = Object.keys(ryzenControllerAppContext.presets);
           return (
             <div className="uk-flex uk-flex-wrap">
-              {window.require("os").platform() === "win32" ? (
+              {window.ryzenController.platform === "win32" ? (
                 <React.Fragment>
                   <Card title={whenLaptopPluggedInTitle} type="small">
                     <select

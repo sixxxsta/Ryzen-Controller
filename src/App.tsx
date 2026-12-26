@@ -12,8 +12,7 @@ import LightModeContext, { lightModeSettingsKey } from "./contexts/LightModeCont
 import { checkNewVersion } from "./contexts/RyzenControllerAppContext";
 import LocaleContext, { localeSettingsKey } from "./contexts/LocaleContext";
 import LocaleSelectorModal from "./components/LocaleSelectorModal";
-const si = window.require("systeminformation");
-const electronSettings = window.require("electron-settings");
+const electronSettings = window.ryzenController.settings;
 
 type AppState = {
   sysinfo: SysInfoState;
@@ -80,7 +79,8 @@ class App extends React.Component<{}, AppState> {
 
   componentDidMount() {
     this._isMounted = true;
-    si.getAllData()
+    window.ryzenController
+      .getSystemInfo()
       .then((data: SysInfoState) => {
         data.signature = createMachineSignature(data);
         data.permissiveSignature = createPermissiveMachineSignature(data);
