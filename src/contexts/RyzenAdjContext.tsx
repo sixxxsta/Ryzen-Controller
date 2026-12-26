@@ -217,15 +217,16 @@ const createRyzenAdjCommandLine = function(preset: RyzenAdjOptionListType): Arra
 
 export const ryzenAdjProcess = function(parameters: Array<string>): Promise<string> {
   return new Promise((res, rej) => {
-    const child = window.require("child_process").execFile;
-    const executablePath = getRyzenAdjExecutablePath();
-
     if (parameters.length === 0) {
       NotificationContext.warning(
         getTranslation("ryzenAdj.pleaseAddSomeOptions", "Please add some options before applying ryzenAdj.")
       );
+      rej(new Error("No RyzenAdj arguments were provided."));
       return;
     }
+
+    const child = window.require("child_process").execFile;
+    const executablePath = getRyzenAdjExecutablePath();
 
     console.log(`${executablePath} ${parameters.join(" ")}`);
 
