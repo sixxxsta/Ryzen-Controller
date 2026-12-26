@@ -4,6 +4,8 @@
 
 Thanks to https://github.com/FlyGoat/RyzenAdj and his author, ryzenadj.exe is included (windows only for now).
 
+The bundled vulnerable WinRing0 kernel driver is intentionally not distributed. Windows RyzenAdj hardware control requires a safe replacement driver and will not initialize without one.
+
 - [What's this?](#whats-this)
 - [Installation](#installation)
   - [Windows](#windows)
