@@ -6,19 +6,13 @@ let context: PresetsOnlineContextType = {
   list: [],
   update() {},
   uploadPreset(preset) {
-    return new Promise(res => {
-      res();
-    });
+    return Promise.reject(new Error("Presets online context is not initialized."));
   },
   upvote() {
-    return new Promise(res => {
-      res();
-    });
+    return Promise.reject(new Error("Presets online context is not initialized."));
   },
   downvote() {
-    return new Promise(res => {
-      res();
-    });
+    return Promise.reject(new Error("Presets online context is not initialized."));
   },
 };
 

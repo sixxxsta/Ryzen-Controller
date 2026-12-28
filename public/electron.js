@@ -16,11 +16,33 @@ const Menu = electron.Menu;
 const { dialog, ipcMain, powerMonitor, shell } = electron;
 const app_version_as_string = app.getVersion().replace(/\./g, "_") + (isDev ? "-dev" : "");
 const appContextSettingsKey = `${app_version_as_string}.appContext`;
+const appUrl = isDev
+  ? "http://localhost:3000"
+  : pathToFileURL(path.join(__dirname, "../build/index.html")).toString();
 
 let mainWindow;
 let tray;
 
-const isTrustedRenderer = event => mainWindow && event.sender === mainWindow.webContents;
+const isAllowedAppUrl = value => {
+  try {
+    const target = new URL(value);
+    const expected = new URL(appUrl);
+    if (isDev) {
+      return target.origin === expected.origin;
+    }
+    return target.protocol === "file:" && target.pathname === expected.pathname;
+  } catch (error) {
+    return false;
+  }
+};
+
+const isTrustedRenderer = event =>
+  !!mainWindow &&
+  event.sender === mainWindow.webContents &&
+  event.senderFrame === mainWindow.webContents.mainFrame &&
+  isAllowedAppUrl(event.senderFrame.url);
+
+const isValidSettingsKey = key => typeof key === "string" && key.length <= 256 && key.startsWith(`${app_version_as_string}.`);
 
 const setSyncResponse = (event, callback) => {
   try {
@@ -65,14 +87,14 @@ const registerIpcHandlers = () => {
   ipcMain.on("settings:get", (event, key) =>
     setSyncResponse(event, () => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      if (typeof key !== "string") throw new TypeError("A setting key is required.");
+      if (!isValidSettingsKey(key)) throw new TypeError("Invalid setting key.");
       return electronSettings.get(key);
     })
   );
   ipcMain.on("settings:set", (event, key, value) =>
     setSyncResponse(event, () => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      if (typeof key !== "string") throw new TypeError("A setting key is required.");
+      if (!isValidSettingsKey(key)) throw new TypeError("Invalid setting key.");
       electronSettings.set(key, value);
       return true;
     })
@@ -80,7 +102,7 @@ const registerIpcHandlers = () => {
   ipcMain.on("settings:delete", (event, key) =>
     setSyncResponse(event, () => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      if (typeof key !== "string") throw new TypeError("A setting key is required.");
+      if (!isValidSettingsKey(key)) throw new TypeError("Invalid setting key.");
       electronSettings.delete(key);
       return true;
     })
@@ -255,26 +277,14 @@ const createWindow = () => {
   }
 
   mainWindow.setMenuBarVisibility(false);
-  const appUrl = isDev
-    ? "http://localhost:3000"
-    : pathToFileURL(path.join(__dirname, "../build/index.html")).toString();
   mainWindow.loadURL(appUrl);
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    try {
-      const target = new URL(url);
-      const appLocation = new URL(appUrl);
-      if (
-        target.protocol !== appLocation.protocol ||
-        target.host !== appLocation.host ||
-        (isDev ? target.origin !== appLocation.origin : target.pathname !== appLocation.pathname)
-      ) {
-        event.preventDefault();
-      }
-    } catch (error) {
-      event.preventDefault();
-    }
+    if (!isAllowedAppUrl(url)) event.preventDefault();
   });
-  mainWindow.webContents.on("new-window", event => event.preventDefault());
+  mainWindow.webContents.on("will-redirect", (event, url) => {
+    if (!isAllowedAppUrl(url)) event.preventDefault();
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
   var contextMenu = Menu.buildFromTemplate([
     {

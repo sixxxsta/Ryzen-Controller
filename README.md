@@ -4,7 +4,7 @@
 
 Thanks to https://github.com/FlyGoat/RyzenAdj and his author, ryzenadj.exe is included (windows only for now).
 
-The bundled vulnerable WinRing0 kernel driver is intentionally not distributed. Windows RyzenAdj hardware control requires a safe replacement driver and will not initialize without one.
+The bundled vulnerable WinRing0 and InpOut components are intentionally not distributed. The current upstream Windows RyzenAdj backend still depends on those kernel drivers, so RyzenAdj hardware control and its scheduled service will not initialize until a safe supported backend is available.
 
 - [What's this?](#whats-this)
 - [Installation](#installation)
@@ -93,6 +93,8 @@ _See https://github.com/electron-userland/electron-builder/issues/1147#issuecomm
   - See [electron-installer-redhat requirements](https://github.com/electron-userland/electron-installer-redhat#requirements)
 
 ### Dev install
+
+Use Node.js 22.12.0 or newer.
 
 ```bash
 cd project

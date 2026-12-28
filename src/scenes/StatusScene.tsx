@@ -37,8 +37,10 @@ class PresetsScene extends React.Component {
     try {
       this.parseData(await ryzenAdjProcess(["-i"]));
     } catch (e) {
-      console.warn(e.output);
-      if (e.output.includes("check permission")) {
+      const output =
+        typeof e === "object" && e !== null && "output" in e && typeof e.output === "string" ? e.output : "";
+      console.warn(output || e);
+      if (output.includes("check permission")) {
         this._state = State.PermissionError;
       } else {
         this._state = State.GernericError;
