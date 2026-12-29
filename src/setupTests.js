@@ -20,7 +20,31 @@ window.ryzenController = {
       system: false,
       bios: false,
     }),
-  readProcessorLimits: () => Promise.resolve({ ac: 100, dc: 95 }),
+  power: () =>
+    Promise.resolve({
+      result: {
+        id: "test",
+        plans: [{ id: "test", active: true, name: "Balanced" }],
+        policy: { ac: { min: 5, max: 100, boost: 2 }, dc: { min: 5, max: 95, boost: 0 } },
+        backup: null,
+      },
+    }),
+  sample: () =>
+    Promise.resolve({
+      cpu: "AMD Ryzen",
+      threads: 12,
+      time: Date.now(),
+      load: 31,
+      memory: 42,
+      total: 16000000000,
+      onBattery: false,
+      frequency: 3300,
+      watts: null,
+      temperature: null,
+    }),
+  game: () => Promise.resolve(null),
+  onGameChange: () => () => undefined,
+  stopMonitor: () => undefined,
   openPowerSettings: () => Promise.resolve(),
   executeRyzenAdj: () => Promise.resolve(""),
   setAutoStart: () => Promise.resolve(true),

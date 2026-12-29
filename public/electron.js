@@ -16,9 +16,7 @@ const Menu = electron.Menu;
 const { dialog, ipcMain, powerMonitor, shell } = electron;
 const app_version_as_string = app.getVersion().replace(/\./g, "_") + (isDev ? "-dev" : "");
 const appContextSettingsKey = `${app_version_as_string}.appContext`;
-const appUrl = isDev
-  ? "http://localhost:3000"
-  : pathToFileURL(path.join(__dirname, "../build/index.html")).toString();
+const appUrl = isDev ? "http://localhost:3000" : pathToFileURL(path.join(__dirname, "../build/index.html")).toString();
 
 let mainWindow;
 let tray;
@@ -42,7 +40,8 @@ const isTrustedRenderer = event =>
   event.senderFrame === mainWindow.webContents.mainFrame &&
   isAllowedAppUrl(event.senderFrame.url);
 
-const isValidSettingsKey = key => typeof key === "string" && key.length <= 256 && key.startsWith(`${app_version_as_string}.`);
+const isValidSettingsKey = key =>
+  typeof key === "string" && key.length <= 256 && key.startsWith(`${app_version_as_string}.`);
 
 const setSyncResponse = (event, callback) => {
   try {
@@ -132,10 +131,65 @@ const registerIpcHandlers = () => {
       });
     });
   });
-  ipcMain.handle("windows:processorLimits", event => {
-    if (!isTrustedRenderer(event) || process.platform !== "win32") throw new Error("Unavailable.");
-    return require("./windowsPower").readProcessorLimits();
-  });
+  if (process.platform === "win32") {
+    const power = require("./windowsPower").createPowerManager(electronSettings);
+    const monitor = require("./windowsMonitor").createMonitor();
+    const game = require("./windowsGame").createGameRule(power, state => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("windows:gameChanged", state);
+    });
+    let quitting = false;
+    app.on("before-quit", event => {
+      monitor.stop();
+      if (quitting || !game.status()) return;
+      event.preventDefault();
+      quitting = true;
+      game
+        .stop()
+        .catch(() => {
+          dialog.showErrorBox(
+            "Ryzen Controller",
+            "Could not restore the previous power plan. Check Windows power settings."
+          );
+        })
+        .finally(() => app.quit());
+    });
+    ipcMain.handle("windows:game", (event, request) => {
+      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+      if (request?.action === "status") return game.status();
+      if (request?.action === "start") return game.start(request);
+      if (request?.action === "stop") return game.stop();
+      throw new Error("Invalid game rule.");
+    });
+    ipcMain.handle("windows:sample", event => {
+      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+      return monitor.sample(powerMonitor.isOnBatteryPower());
+    });
+    ipcMain.on("windows:stopMonitor", event => {
+      if (isTrustedRenderer(event)) monitor.stop();
+    });
+    const chooseFile = async (exporting, id) => {
+      const filters = [
+        { name: "Ryzen Controller CPU", extensions: ["json"] },
+        { name: "Windows Power Plan", extensions: ["pow"] },
+      ];
+      if (exporting) {
+        const result = await dialog.showSaveDialog(mainWindow, { filters, defaultPath: id });
+        return result.canceled ? null : result.filePath;
+      }
+      const result = await dialog.showOpenDialog(mainWindow, { filters, properties: ["openFile"] });
+      return result.canceled ? null : result.filePaths[0];
+    };
+    ipcMain.handle("windows:power", async (event, request) => {
+      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+      try {
+        if (game.status() && request?.action === "activate") return { error: "gameBusy" };
+        return { result: await power.perform(request, chooseFile) };
+      } catch (error) {
+        const known = ["privilege", "stale", "invalid", "busy", "read", "write", "rollback", "backup"];
+        return { error: known.includes(error.message) ? error.message : "failed" };
+      }
+    });
+  }
   ipcMain.handle("windows:powerSettings", event => {
     if (!isTrustedRenderer(event) || process.platform !== "win32") throw new Error("Unavailable.");
     return shell.openExternal("ms-settings:powersleep");
@@ -209,8 +263,10 @@ const createWindow = () => {
   const trayIcon = path.join(__dirname, "icons", windows ? "tray.ico" : "128x128.png");
 
   const mainWindowOpt = {
-    width: 900,
-    height: 680,
+    width: windows ? 1140 : 900,
+    height: windows ? 770 : 680,
+    minWidth: 760,
+    minHeight: 560,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -219,10 +275,12 @@ const createWindow = () => {
     },
     icon: appIcon,
     show: false,
-    transparent: true,
+    transparent: !windows,
+    backgroundColor: windows ? "#111416" : "#00000000",
   };
 
-  if (!currentSettings()?.minimizeOnLaunch) {
+  const showOnLaunch = !currentSettings()?.minimizeOnLaunch;
+  if (!windows && showOnLaunch) {
     mainWindow = Splashscreen.initSplashScreen({
       windowOpts: mainWindowOpt,
       templateUrl: path.join(__dirname, "..", isDev ? "public" : "build", "splash.html"),
@@ -235,7 +293,9 @@ const createWindow = () => {
       },
     });
   } else {
+    mainWindowOpt.webPreferences.paintWhenInitiallyHidden = showOnLaunch;
     mainWindow = new electron.BrowserWindow(mainWindowOpt);
+    if (showOnLaunch) mainWindow.once("ready-to-show", () => mainWindow?.show());
   }
 
   mainWindow.setMenuBarVisibility(false);

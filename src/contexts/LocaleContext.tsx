@@ -9,6 +9,8 @@ const savedLocale = window.ryzenController.settings.get(localeSettingsKey);
 export const currentLocale: AvailableLanguages =
   typeof savedLocale === "string" && Object.prototype.hasOwnProperty.call(LocaleTranslations, savedLocale)
     ? (savedLocale as AvailableLanguages)
+    : window.ryzenController.platform === "win32" && navigator.language.toLowerCase().startsWith("ru")
+    ? "ru"
     : "en";
 
 const LocaleContext = createContext({

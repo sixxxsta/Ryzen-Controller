@@ -41,7 +41,7 @@ test("Windows opens the power plan without activating old RyzenAdj settings", as
       key.endsWith(".settings") ? { ryzenAdjPath: "old.exe", onRCStart: "old", reApplyPeriodically: 1 } : undefined
     );
   const view = renderScene("/");
-  expect(view.getByText(/WinRing0/)).toBeInTheDocument();
+  expect(view.getByText("Overview")).toBeInTheDocument();
   expect(await view.findByText("95%")).toBeInTheDocument();
   expect(view.getByText("100%")).toBeInTheDocument();
   expect(executeRyzenAdjUsingPreset("old")).toBe(false);
@@ -51,7 +51,7 @@ test("Windows opens the power plan without activating old RyzenAdj settings", as
   expect(subscribe).not.toHaveBeenCalled();
   expect(open).not.toHaveBeenCalled();
   act(() => {
-    view.getByText("Open power settings").click();
+    view.getByText(/Open power settings/).click();
   });
   expect(open).toHaveBeenCalledTimes(1);
 });
@@ -71,7 +71,7 @@ test("settings load hardware on demand and tolerate missing GPU memory data", as
 });
 
 test("Windows can retry when powercfg is unavailable", async () => {
-  jest.spyOn(bridge, "readProcessorLimits").mockRejectedValueOnce(new Error("unavailable"));
+  jest.spyOn(bridge, "power").mockRejectedValueOnce(new Error("unavailable"));
   const view = renderScene("/status");
   expect(await view.findByText(/Could not read/)).toBeInTheDocument();
   act(() => {
@@ -108,4 +108,33 @@ test("powercfg parsing is language independent and rejects partial responses", (
   expect(parseProcessorLimits(header + " Сеть 0x00000064 Батарея 0x0000005f")).toEqual({ ac: 100, dc: 95 });
   expect(() => parseProcessorLimits(header + " AC 0x00000064")).toThrow();
   expect(() => parseProcessorLimits(header + " AC 0x00000065 DC 0x00000000")).toThrow();
+});
+
+test("profiles stay local until the user applies them", async () => {
+  const request = jest.spyOn(bridge, "power");
+  const view = renderScene("/controls");
+  const quiet = await view.findByText("Quiet");
+  act(() => {
+    quiet.click();
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(view.getByLabelText("Plugged in · Maximum")).toHaveValue("85");
+  await act(async () => {
+    view.getByText("Apply changes").click();
+  });
+  expect(request).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      action: "apply",
+      id: "test",
+      policy: { ac: { min: 5, max: 85, boost: 0 }, dc: { min: 5, max: 70, boost: 0 } },
+    })
+  );
+});
+
+test("plan manager does not activate a plan just by opening the page", async () => {
+  const request = jest.spyOn(bridge, "power");
+  const view = renderScene("/plans");
+  expect(await view.findByText("Balanced")).toBeInTheDocument();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith({ action: "read" });
 });

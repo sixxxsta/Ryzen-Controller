@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import "./index.scss";
+import "./windows.scss";
 import App from "./App";
 
 const UIkit = require("uikit");

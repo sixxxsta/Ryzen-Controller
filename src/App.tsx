@@ -1,4 +1,5 @@
 import * as React from "react";
+import WindowsShell from "./components/WindowsShell";
 import TopBar from "./components/TopBar";
 import SceneSelector from "./components/SceneSelector";
 import Scene from "./scenes/Scene";
@@ -34,7 +35,7 @@ class App extends React.Component<{}, AppState> {
   };
 
   switchLightMode(): void {
-    let lightMode = electronSettings.get(lightModeSettingsKey) || "light";
+    let lightMode = this.state.lightMode.mode;
     lightMode = lightMode === "light" ? "dark" : "light";
     electronSettings.set(lightModeSettingsKey, lightMode);
     this.setState({
@@ -51,7 +52,9 @@ class App extends React.Component<{}, AppState> {
   }
 
   getLatestLightMode(): "light" | "dark" {
-    return electronSettings.get(lightModeSettingsKey) || "light";
+    return (
+      electronSettings.get(lightModeSettingsKey) || (window.ryzenController.platform === "win32" ? "dark" : "light")
+    );
   }
 
   componentDidMount() {
@@ -59,6 +62,11 @@ class App extends React.Component<{}, AppState> {
   }
 
   render() {
+    const scene = (
+      <SysInfoProvider>
+        <Scene />
+      </SysInfoProvider>
+    );
     const classes =
       this.state.lightMode.mode === "light" ? "uk-dark uk-background-default" : "uk-light uk-background-secondary";
     const body = window.document.getElementsByTagName("body").item(0);
@@ -71,13 +79,17 @@ class App extends React.Component<{}, AppState> {
         <LocaleContext.Provider value={this.state.locale}>
           <LightModeContext.Provider value={this.state.lightMode}>
             <Router>
-              <div className="uk-card uk-margin-bottom">
-                <TopBar />
-                <SceneSelector />
-              </div>
-              <SysInfoProvider>
-                <Scene />
-              </SysInfoProvider>
+              {window.ryzenController.platform === "win32" ? (
+                <WindowsShell>{scene}</WindowsShell>
+              ) : (
+                <>
+                  <div className="uk-card uk-margin-bottom">
+                    <TopBar />
+                    <SceneSelector />
+                  </div>
+                  {scene}
+                </>
+              )}
             </Router>
           </LightModeContext.Provider>
           <LocaleSelectorModal />

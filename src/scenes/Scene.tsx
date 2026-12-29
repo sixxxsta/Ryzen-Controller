@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Route, Switch, Redirect } from "react-router-dom";
+import { Route, Switch, Redirect, NavLink } from "react-router-dom";
 import RyzenControllerAppContext, {
   defaultRyzenControllerAppContext,
   defaultPreset,
@@ -14,6 +14,7 @@ import SettingsScene from "../scenes/SettingsScene";
 import NotificationContext from "../contexts/NotificationContext";
 import { getTranslation } from "../contexts/LocaleContext";
 import StatusScene from "./StatusScene";
+import t from "../locales/windows";
 import WindowsPowerScene from "./WindowsPowerScene";
 const electronSettings = window.ryzenController.settings;
 
@@ -163,19 +164,23 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
     return (
       <RyzenControllerAppContext.Provider value={this.state}>
         {windows && (
-          <div className="uk-alert-primary uk-margin-left uk-margin-right uk-padding-small" role="status">
-            {getTranslation(
-              "windows.presetNotice",
-              "You can edit presets. Applying limits and reading sensors are disabled because this version of RyzenAdj requires the vulnerable WinRing0 driver."
-            )}
-          </div>
+          <Route exact path={["/cpu", "/gpu", "/power", "/presets"]}>
+            <div className="rc-preset-nav">
+              <h1>{t.saved}</h1>
+              <p>{t.presetNotice}</p>
+              <NavLink to="/presets">{t.presets}</NavLink>
+              <NavLink to="/cpu">CPU</NavLink>
+              <NavLink to="/gpu">GPU</NavLink>
+              <NavLink to="/power">VRM</NavLink>
+            </div>
+          </Route>
         )}
         <Switch>
           <Redirect exact from="/" to={windows ? "/status" : "/cpu"} />
           <Route exact path="/cpu" render={() => <RyzenAdjScene filter="cpu" />} />
           <Route exact path="/gpu" render={() => <RyzenAdjScene filter="gpu" />} />
           <Route exact path="/power" render={() => <RyzenAdjScene filter="power" />} />
-          <Route exact path="/status">
+          <Route exact path={windows ? ["/status", "/controls", "/plans", "/monitor", "/diagnostics"] : "/status"}>
             {windows ? <WindowsPowerScene /> : <StatusScene />}
           </Route>
           <Route exact path="/presets">

@@ -1,5 +1,36 @@
 /// <reference types="react-scripts" />
 
+type Policy = { min: number; max: number; boost: number | null };
+type CpuPolicy = { ac: Policy; dc: Policy };
+type GameRule = { exe: string; target: string; previous: string | null; error?: boolean };
+type PowerPlan = { id: string; name: string; active: boolean };
+type PowerState = {
+  preview?: CpuPolicy;
+  cpuExported?: boolean;
+  id: string;
+  plans: PowerPlan[];
+  policy: CpuPolicy;
+  backup: CpuPolicy | null;
+};
+type PowerRequest =
+  | { action: "read" }
+  | { action: "apply"; id: string; policy: CpuPolicy; expected: CpuPolicy }
+  | { action: "restore"; id: string; expected: CpuPolicy }
+  | { action: "activate" | "export"; id: string; target: string }
+  | { action: "import"; id: string };
+type MonitorSample = {
+  time: number;
+  cpu: string;
+  threads: number;
+  onBattery: boolean;
+  memory: number;
+  total: number;
+  load: number | null;
+  frequency: number | null;
+  temperature: number | null;
+  watts: number | null;
+};
+
 interface Window {
   ryzenController: {
     platform: string;
@@ -10,7 +41,13 @@ interface Window {
       set(key: string, value: any): void;
     };
     getSystemInfo(): Promise<import("./contexts/SysInfoContext").HardwareInfo>;
-    readProcessorLimits(): Promise<{ ac: number; dc: number }>;
+    power(request: PowerRequest): Promise<{ result?: PowerState | null; error?: string }>;
+    game(
+      request: { action: "status" | "stop" } | { action: "start"; exe: string; target: string }
+    ): Promise<GameRule | null>;
+    onGameChange(callback: (rule: GameRule | null) => void): () => void;
+    sample(): Promise<MonitorSample>;
+    stopMonitor(): void;
     openPowerSettings(): Promise<void>;
     executeRyzenAdj(args: Array<string>): Promise<string>;
     setAutoStart(enabled: boolean): Promise<boolean>;

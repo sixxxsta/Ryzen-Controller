@@ -22,7 +22,15 @@ contextBridge.exposeInMainWorld("ryzenController", {
     set: (key, value) => syncRequest("settings:set", key, toIpcValue(value)),
   },
   getSystemInfo: () => ipcRenderer.invoke("system:hardware"),
-  readProcessorLimits: () => ipcRenderer.invoke("windows:processorLimits"),
+  power: request => ipcRenderer.invoke("windows:power", toIpcValue(request)),
+  game: request => ipcRenderer.invoke("windows:game", toIpcValue(request)),
+  onGameChange: callback => {
+    const listener = (_event, rule) => callback(rule);
+    ipcRenderer.on("windows:gameChanged", listener);
+    return () => ipcRenderer.removeListener("windows:gameChanged", listener);
+  },
+  sample: () => ipcRenderer.invoke("windows:sample"),
+  stopMonitor: () => ipcRenderer.send("windows:stopMonitor"),
   openPowerSettings: () => ipcRenderer.invoke("windows:powerSettings"),
   executeRyzenAdj: args =>
     ipcRenderer.invoke("ryzenAdj:execute", args).then(result => {

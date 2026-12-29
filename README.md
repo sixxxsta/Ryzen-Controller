@@ -2,7 +2,7 @@
 
 *_I'm looking for maintainers and reviewers, if you know Electron/React and have some spare times, please open an issue or ping `@storm1er#0376` or `@JamesCJ#2020` on [discord](https://discord.gg/M3hVqnT4pQ)._*
 
-On Linux, Ryzen Controller uses a separately installed [RyzenAdj](https://github.com/FlyGoat/RyzenAdj). On Windows this branch supports editing presets and viewing Windows power settings. It cannot apply CPU or GPU limits or read RyzenAdj sensors.
+On Linux, Ryzen Controller uses a separately installed [RyzenAdj](https://github.com/FlyGoat/RyzenAdj). On Windows it manages processor power policies through [Windows PowerCfg](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options) and monitors performance without installing kernel drivers. Direct TDP, GPU clock and temperature limit changes through RyzenAdj are unavailable.
 
 - [What's this?](#whats-this)
 - [Installation](#installation)
@@ -34,7 +34,15 @@ On Linux, Ryzen Controller uses a separately installed [RyzenAdj](https://github
 
 Use a build of this branch. Older installers may still contain WinRing0. [Microsoft documents the WinRing0 vulnerability](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/microsoft-defender-antivirus-alert-vulnerabledriver-winnt-winring0). Leave quarantined copies in quarantine and keep Defender enabled. Uninstall older copies of Ryzen Controller through Windows Settings. Building the project does not remove existing installations or scheduled tasks.
 
-The app runs without administrator privileges. **Status** shows the maximum processor state for AC and battery power from the active Windows plan. Open Windows power settings to make changes, then select **Refresh**. These percentages are independent of RyzenAdj power and temperature limits. Use the laptop manufacturer's utility for supported fan and performance profiles.
+The app runs as the current user. Some managed PCs restrict changes to power plans. Use **Refresh** after an external change.
+
+- **Overview** reports CPU utilization, memory usage and the Windows frequency counter. This counter may differ from actual core clocks.
+- **CPU controls** edits minimum and maximum processor state and [Boost mode](https://learn.microsoft.com/windows-hardware/customize/power-settings/options-for-perf-state-engine-perfboostmode) separately for AC and battery. Selecting a built-in profile (Ctrl+1, Ctrl+2 or Ctrl+3) or loading a saved profile only fills the editor. Review both columns before selecting **Apply changes**. Lowering the maximum below the minimum also lowers the minimum, and vice versa. Percentages describe Windows settings, not wattage.
+- The first change saves the original CPU settings locally for that plan. **Restore original** writes them back. Changes are checked after writing. If a partial write fails, the app attempts rollback and reports any recovery failure.
+- **Power plans** groups identical names and displays GUIDs. Matching names do not guarantee identical settings. **Export** saves a JSON copy of both CPU policies. Importing JSON previews them in the CPU editor for the active plan. The optional Windows .pow format covers the entire plan and can require elevated permissions. Importing a .pow adds a separate plan which you can activate manually. The app does not delete plans.
+- **Game rule** watches one executable name at six-second intervals only after you enable it for the current session. Choose a different existing power plan. The previous plan is restored when the game exits, you disable the rule or the controller exits normally. A manual switch during the game takes precedence. A crash or forced exit may leave the game plan active.
+- **Monitoring** keeps up to one minute of history in memory. Sampling pauses when the window is hidden or the monitoring view is inactive. Temperature and package power appear only if a running Libre Hardware Monitor WMI provider exposes matching CPU sensors. Missing readings are shown as unavailable.
+- **Diagnostics** lists sensor availability and recent actions. Use the laptop manufacturer's utility for fan control.
 
 The Windows build omits the legacy RyzenAdj binaries and service. It ignores saved executable paths and automatic preset triggers. You can still load, edit and save presets. If you previously used the old autostart script, toggle automatic startup in Settings to register the new executable.
 
