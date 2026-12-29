@@ -5,26 +5,7 @@ type RyzenAdjOptionLabelProps = {
   option: RyzenAdjOptionDefinition;
 };
 
-type RyzenAdjOptionLabelState = {
-  enabled: boolean;
-};
-
-class RyzenAdjOptionLabel extends React.PureComponent<RyzenAdjOptionLabelProps, RyzenAdjOptionLabelState> {
-  state = {
-    enabled: false,
-  };
-
-  isEnabled(ryzenControllerAppContext: RyzenControllerAppContextType): boolean {
-    const isEnabled: boolean =
-      ryzenControllerAppContext.currentSettings[this.props.option.ryzenadj_arg]?.enabled || false;
-    if (this.state.enabled !== isEnabled) {
-      this.setState({
-        enabled: isEnabled,
-      });
-    }
-    return isEnabled;
-  }
-
+class RyzenAdjOptionLabel extends React.PureComponent<RyzenAdjOptionLabelProps> {
   render() {
     return (
       <RyzenControllerAppContext.Consumer>
@@ -36,8 +17,8 @@ class RyzenAdjOptionLabel extends React.PureComponent<RyzenAdjOptionLabelProps, 
                   <input
                     className="uk-margin-right uk-checkbox"
                     type="checkbox"
-                    checked={this.isEnabled(ryzenControllerAppContext)}
-                    onChange={this.handleChange(ryzenControllerAppContext).bind(this)}
+                    checked={ryzenControllerAppContext.currentSettings[this.props.option.ryzenadj_arg].enabled}
+                    onChange={this.handleChange(ryzenControllerAppContext)}
                   />
                   {this.props.option.label}
                 </label>
@@ -54,11 +35,8 @@ class RyzenAdjOptionLabel extends React.PureComponent<RyzenAdjOptionLabelProps, 
     );
   }
 
-  handleChange(ryzenControllerAppContext: RyzenControllerAppContextType): Function {
+  handleChange(ryzenControllerAppContext: RyzenControllerAppContextType) {
     return (event: React.ChangeEvent<HTMLInputElement>): void => {
-      this.setState({
-        enabled: event.target.checked,
-      });
       let newCurrentSettings: PartialRyzenAdjOptionListType = {
         [this.props.option.ryzenadj_arg]: {
           enabled: event.target.checked,

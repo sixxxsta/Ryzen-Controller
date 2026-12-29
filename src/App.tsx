@@ -3,19 +3,14 @@ import TopBar from "./components/TopBar";
 import SceneSelector from "./components/SceneSelector";
 import Scene from "./scenes/Scene";
 import { HashRouter as Router } from "react-router-dom";
-import SysInfoContext, {
-  createMachineSignature,
-  SysInfoState,
-  createPermissiveMachineSignature,
-} from "./contexts/SysInfoContext";
+import { SysInfoProvider } from "./contexts/SysInfoContext";
 import LightModeContext, { lightModeSettingsKey } from "./contexts/LightModeContext";
 import { checkNewVersion } from "./contexts/RyzenControllerAppContext";
-import LocaleContext, { localeSettingsKey } from "./contexts/LocaleContext";
+import LocaleContext, { currentLocale, localeSettingsKey } from "./contexts/LocaleContext";
 import LocaleSelectorModal from "./components/LocaleSelectorModal";
 const electronSettings = window.ryzenController.settings;
 
 type AppState = {
-  sysinfo: SysInfoState;
   lightMode: {
     mode: "light" | "dark";
     switch(): void;
@@ -27,27 +22,13 @@ type AppState = {
 };
 
 class App extends React.Component<{}, AppState> {
-  _isMounted = false;
-
-  _defaultSysinfo: SysInfoState = {
-    cpu: false,
-    graphics: false,
-    mem: false,
-    memLayout: false,
-    system: false,
-    bios: false,
-    signature: false,
-    permissiveSignature: false,
-  };
-
   state = {
-    sysinfo: this._defaultSysinfo,
     lightMode: {
       mode: this.getLatestLightMode(),
       switch: this.switchLightMode.bind(this),
     },
     locale: {
-      is: this.getLatestLocale(),
+      is: currentLocale,
       change: this.changeLocale.bind(this),
     },
   };
@@ -73,35 +54,8 @@ class App extends React.Component<{}, AppState> {
     return electronSettings.get(lightModeSettingsKey) || "light";
   }
 
-  getLatestLocale(): AvailableLanguages {
-    return electronSettings.get(localeSettingsKey) || "en";
-  }
-
   componentDidMount() {
-    this._isMounted = true;
-    window.ryzenController
-      .getSystemInfo()
-      .then((data: SysInfoState) => {
-        data.signature = createMachineSignature(data);
-        data.permissiveSignature = createPermissiveMachineSignature(data);
-        if (this._isMounted) this.setState({ sysinfo: data });
-      })
-      .catch((error: string) => {
-        if (this._isMounted) {
-          this.setState({
-            sysinfo: {
-              ...this.state.sysinfo,
-              error: error,
-            },
-          });
-        }
-      });
-
     checkNewVersion();
-  }
-
-  componentWillUnmount() {
-    this._isMounted = false;
   }
 
   render() {
@@ -115,17 +69,17 @@ class App extends React.Component<{}, AppState> {
     return (
       <div className={classes}>
         <LocaleContext.Provider value={this.state.locale}>
-          <SysInfoContext.Provider value={this.state.sysinfo}>
-            <LightModeContext.Provider value={this.state.lightMode}>
-              <Router>
-                <div className="uk-card uk-margin-bottom">
-                  <TopBar />
-                  <SceneSelector />
-                </div>
+          <LightModeContext.Provider value={this.state.lightMode}>
+            <Router>
+              <div className="uk-card uk-margin-bottom">
+                <TopBar />
+                <SceneSelector />
+              </div>
+              <SysInfoProvider>
                 <Scene />
-              </Router>
-            </LightModeContext.Provider>
-          </SysInfoContext.Provider>
+              </SysInfoProvider>
+            </Router>
+          </LightModeContext.Provider>
           <LocaleSelectorModal />
         </LocaleContext.Provider>
       </div>

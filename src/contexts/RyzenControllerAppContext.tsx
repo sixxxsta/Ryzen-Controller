@@ -5,7 +5,6 @@ import NotificationContext from "./NotificationContext";
 import { getTranslation } from "./LocaleContext";
 import AppVersion from "./AppVersion";
 
-const isDev = window.ryzenController.isDev;
 const electronSettings = window.ryzenController.settings;
 const appContextSettingsKey = `${AppVersion.string}.appContext`;
 let reApplyPeriodicallyInterval: ReturnType<typeof setInterval> | false = false;
@@ -17,7 +16,7 @@ const newReleaseAvailableText = getTranslation(
 );
 const ryzenAdjPathWrongPathText = getTranslation(
   "appContext.ryzenAdjPath.wrongPath",
-  "Path to ryzenadj.exe is wrong, please fix it in settings tab."
+  "Select the RyzenAdj executable in Settings."
 );
 
 const defaultPreset = {
@@ -33,17 +32,6 @@ const defaultPreset = {
   "--stapm-time=": { enabled: false, value: getOptionDefinition("--stapm-time=").default },
   "--fast-limit=": { enabled: false, value: getOptionDefinition("--fast-limit=").default },
   "--slow-limit=": { enabled: false, value: getOptionDefinition("--slow-limit=").default },
-};
-
-const getRyzenAdjExecutablePath = function(): string {
-  const cwd = window.ryzenController.getAppPath();
-  let path: string | undefined = electronSettings.get(appContextSettingsKey)?.settings?.ryzenAdjPath;
-
-  if (path) {
-    return path;
-  }
-  path = `${cwd}\\${isDev ? "public\\" : "build\\"}bin\\ryzenadj.exe`;
-  return path;
 };
 
 const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList = {
@@ -114,7 +102,7 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
     ),
     compatibility: {
       linux: true,
-      win32: true,
+      win32: false,
     },
     apply(seconds) {
       // @ts-ignore
@@ -165,7 +153,7 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
     ),
     compatibility: {
       linux: true,
-      win32: true,
+      win32: false,
     },
     apply(seconds) {
       // @ts-ignore
@@ -184,18 +172,15 @@ const RyzenControllerSettingsDefinitions: RyzenControllerSettingDefinitionList =
     displayTitle: true,
     name: getTranslation("appContext.ryzenAdjPath.name", "RyzenAdj path"),
     type: "path",
-    default: "\\bin\\ryzenadj.exe",
+    default: "",
     short_description: getTranslation("appContext.ryzenAdjPath.shortDesc", "The full path to ryzenadj binary."),
     compatibility: {
       linux: true,
-      win32: true,
+      win32: false,
     },
     apply(path) {
       return new Promise((resolve, reject) => {
-        if (!path) {
-          path = getRyzenAdjExecutablePath();
-        }
-        if (typeof path !== "string" || !window.ryzenController.fileExists(path)) {
+        if (!path || typeof path !== "string" || !window.ryzenController.fileExists(path)) {
           reject(ryzenAdjPathWrongPathText);
           return;
         }
@@ -309,10 +294,10 @@ const isPresetValid = function(preset: PartialRyzenAdjOptionListType): boolean {
       if (!defaultPreset.hasOwnProperty(arg)) {
         throw new Error(`ERROR: key "${arg}" in preset does not exist in defaultPreset.`);
       } else {
-        const value = preset[arg]?.value || -1;
+        const value = preset[arg]?.value;
         const min = getOptionDefinition(arg).min;
         const max = getOptionDefinition(arg).max;
-        if (min > value || value > max) {
+        if (typeof value !== "number" || !Number.isInteger(value) || min > value || value > max) {
           throw new Error(`ERROR: "${arg}" with value ${value} is out of bound (${min} - ${max}) in preset.`);
         }
       }
@@ -330,6 +315,9 @@ if (loadedContext) {
   context = {
     ...defaultRyzenControllerAppContext,
     ...loadedContext,
+    currentSettings: { ...defaultPreset, ...loadedContext.currentSettings },
+    latestSettings: { ...defaultPreset, ...loadedContext.latestSettings },
+    settings: { ...defaultRyzenControllerAppContext.settings, ...loadedContext.settings },
   };
 }
 
@@ -347,8 +335,10 @@ const persistentSave = function(context: RyzenControllerAppContextType) {
 };
 
 const executeRyzenAdjUsingPreset = function(presetName: string): boolean {
+  if (window.ryzenController.platform !== "linux") return false;
   const presets = electronSettings.get(appContextSettingsKey)?.presets;
-  if (!presets.hasOwnProperty(presetName)) {
+  if (!presets || !Object.prototype.hasOwnProperty.call(presets, presetName)) {
+    // The configured preset may have been deleted.
     return false;
   }
   if (!isPresetValid(presets[presetName])) {
@@ -394,7 +384,6 @@ export {
   persistentSave,
   RyzenControllerSettingsDefinitions,
   getSettingDefinition,
-  getRyzenAdjExecutablePath,
   executeRyzenAdjUsingPreset,
   checkIfNewerReleaseExist as checkNewVersion,
   isPresetValid,

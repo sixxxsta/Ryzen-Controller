@@ -15,16 +15,15 @@ const toIpcValue = value => {
 
 contextBridge.exposeInMainWorld("ryzenController", {
   platform: syncRequest("app:platform"),
-  isDev: syncRequest("app:isDev"),
-  getAppPath: () => syncRequest("app:getPath"),
   isWindowVisible: () => syncRequest("app:isWindowVisible"),
   fileExists: filePath => syncRequest("file:exists", filePath),
   settings: {
     get: key => syncRequest("settings:get", key),
     set: (key, value) => syncRequest("settings:set", key, toIpcValue(value)),
-    delete: key => syncRequest("settings:delete", key),
   },
-  getSystemInfo: () => ipcRenderer.invoke("system:getAllData"),
+  getSystemInfo: () => ipcRenderer.invoke("system:hardware"),
+  readProcessorLimits: () => ipcRenderer.invoke("windows:processorLimits"),
+  openPowerSettings: () => ipcRenderer.invoke("windows:powerSettings"),
   executeRyzenAdj: args =>
     ipcRenderer.invoke("ryzenAdj:execute", args).then(result => {
       if (result.error) {
@@ -35,7 +34,7 @@ contextBridge.exposeInMainWorld("ryzenController", {
       return result.output;
     }),
   setAutoStart: enabled => ipcRenderer.invoke("app:setAutoStart", enabled),
-  selectExecutable: label => ipcRenderer.invoke("app:selectExecutable", label),
+  selectExecutable: () => ipcRenderer.invoke("app:selectExecutable"),
   openExternal: url => ipcRenderer.invoke("app:openExternal", url),
   writeMissingLocaleKey: (locale, id, fallback) => ipcRenderer.invoke("locale:writeMissingKey", locale, id, fallback),
   focusWindow: () => ipcRenderer.invoke("app:focusWindow"),

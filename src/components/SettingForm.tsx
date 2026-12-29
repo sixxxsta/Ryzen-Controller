@@ -3,7 +3,6 @@ import { getTranslation } from "../contexts/LocaleContext";
 
 const currentPathText = getTranslation("settingForm.currentPath", "Current path:");
 const browseBtnText = getTranslation("settingForm.browseBtn", "Browse");
-const windowsBinFileTypeText = getTranslation("settingForm.windowsBinFileType", "Windows Binary");
 
 type SettingFormProps = {
   setting: RyzenControllerSettingDefinition;
@@ -66,7 +65,7 @@ class SettingForm extends React.PureComponent<SettingFormProps> {
   findFile(event: React.MouseEvent<HTMLButtonElement>): void {
     event.preventDefault();
     window.ryzenController
-      .selectExecutable(windowsBinFileTypeText)
+      .selectExecutable()
       .then(filePath => {
         if (!filePath) return;
         // @ts-ignore

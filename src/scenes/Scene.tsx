@@ -14,6 +14,7 @@ import SettingsScene from "../scenes/SettingsScene";
 import NotificationContext from "../contexts/NotificationContext";
 import { getTranslation } from "../contexts/LocaleContext";
 import StatusScene from "./StatusScene";
+import WindowsPowerScene from "./WindowsPowerScene";
 const electronSettings = window.ryzenController.settings;
 
 const settingsSaveSuccessText = getTranslation(
@@ -32,6 +33,8 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
   };
 
   componentDidMount() {
+    // Saved Windows settings may contain an executable path and automatic triggers.
+    if (window.ryzenController.platform === "win32") return;
     let settings = electronSettings.get(`${appContextSettingsKey}.settings`);
     if (!settings) {
       settings = defaultRyzenControllerAppContext.settings;
@@ -65,9 +68,6 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
         const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onSessionResume`);
         if (presetName) executeRyzenAdjUsingPreset(presetName);
       }
-      if (window.ryzenController.platform === "win32") {
-        this.handleBatteryStatusChange(powerEvent);
-      }
     });
   }
 
@@ -77,22 +77,14 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
     if (this.unsubscribePowerEvents) this.unsubscribePowerEvents();
   }
 
-  componentDidUpdate() {
-    persistentSave(this.state);
-  }
-
-  handleBatteryStatusChange(powerEvent: string) {
-    if (powerEvent === "on-ac") {
-      const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onLaptopPluggedIn`);
-      if (presetName) {
-        executeRyzenAdjUsingPreset(presetName);
-      }
-    }
-    if (powerEvent === "on-battery") {
-      const presetName = electronSettings.get(`${appContextSettingsKey}.settings.onLaptopPluggedOut`);
-      if (presetName) {
-        executeRyzenAdjUsingPreset(presetName);
-      }
+  componentDidUpdate(_prevProps: {}, prev: RyzenControllerAppContextType) {
+    // Slider changes are drafts. Persist only the fields included in the saved context.
+    if (
+      prev.latestSettings !== this.state.latestSettings ||
+      prev.presets !== this.state.presets ||
+      prev.settings !== this.state.settings
+    ) {
+      persistentSave(this.state);
     }
   }
 
@@ -134,16 +126,12 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
   }
 
   removePreset(name: keyof RyzenAdjOptionListNamedType) {
-    let newState = { ...this.state };
-    delete newState.presets[name];
-    this.setState(newState);
+    const presets = { ...this.state.presets };
+    delete presets[name];
+    this.setState({ presets });
   }
 
   updateSettings(settings: Partial<RyzenControllerSettings>) {
-    let newSettings = {
-      ...this.state.settings,
-      ...settings,
-    };
     let newSettingsPromises: Array<Promise<string | boolean>> = [];
 
     for (const key in settings) {
@@ -162,7 +150,7 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
       Promise.all(newSettingsPromises)
         .then(results => {
           NotificationContext.success(settingsSaveSuccessText, "settings_applied");
-          this.setState({ settings: newSettings });
+          this.setState(prev => ({ settings: { ...prev.settings, ...settings } }));
         })
         .catch((error: string) => {
           NotificationContext.error(error);
@@ -171,15 +159,24 @@ class Scene extends React.Component<{}, RyzenControllerAppContextType> {
   }
 
   render() {
+    const windows = window.ryzenController.platform === "win32";
     return (
       <RyzenControllerAppContext.Provider value={this.state}>
+        {windows && (
+          <div className="uk-alert-primary uk-margin-left uk-margin-right uk-padding-small" role="status">
+            {getTranslation(
+              "windows.presetNotice",
+              "You can edit presets. Applying limits and reading sensors are disabled because this version of RyzenAdj requires the vulnerable WinRing0 driver."
+            )}
+          </div>
+        )}
         <Switch>
-          <Redirect exact from="/" to="/cpu" />
+          <Redirect exact from="/" to={windows ? "/status" : "/cpu"} />
           <Route exact path="/cpu" render={() => <RyzenAdjScene filter="cpu" />} />
           <Route exact path="/gpu" render={() => <RyzenAdjScene filter="gpu" />} />
           <Route exact path="/power" render={() => <RyzenAdjScene filter="power" />} />
           <Route exact path="/status">
-            <StatusScene />
+            {windows ? <WindowsPowerScene /> : <StatusScene />}
           </Route>
           <Route exact path="/presets">
             <PresetsScene />

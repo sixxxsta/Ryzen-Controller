@@ -8,7 +8,7 @@ const os = require("os");
 const { execFile } = require("child_process");
 const isDev = require("electron-is-dev");
 const electronSettings = require("electron-settings");
-const upgrader = require('./upgrader.js');
+const upgrader = require("./upgrader.js");
 
 const app = electron.app;
 const Tray = electron.Tray;
@@ -30,7 +30,7 @@ const isAllowedAppUrl = value => {
     if (isDev) {
       return target.origin === expected.origin;
     }
-    return target.protocol === "file:" && target.pathname === expected.pathname;
+    return target.protocol === "file:" && target.host === expected.host && target.pathname === expected.pathname;
   } catch (error) {
     return false;
   }
@@ -59,18 +59,6 @@ const registerIpcHandlers = () => {
       return os.platform();
     })
   );
-  ipcMain.on("app:isDev", event =>
-    setSyncResponse(event, () => {
-      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      return isDev;
-    })
-  );
-  ipcMain.on("app:getPath", event =>
-    setSyncResponse(event, () => {
-      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      return app.getAppPath();
-    })
-  );
   ipcMain.on("app:isWindowVisible", event =>
     setSyncResponse(event, () => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
@@ -80,6 +68,7 @@ const registerIpcHandlers = () => {
   ipcMain.on("file:exists", (event, filePath) =>
     setSyncResponse(event, () => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+      if (process.platform !== "linux") throw new Error("Unavailable.");
       if (typeof filePath !== "string") throw new TypeError("A file path is required.");
       return fs.existsSync(filePath);
     })
@@ -99,21 +88,30 @@ const registerIpcHandlers = () => {
       return true;
     })
   );
-  ipcMain.on("settings:delete", (event, key) =>
-    setSyncResponse(event, () => {
-      if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-      if (!isValidSettingsKey(key)) throw new TypeError("Invalid setting key.");
-      electronSettings.delete(key);
-      return true;
-    })
-  );
 
-  ipcMain.handle("system:getAllData", event => {
+  ipcMain.handle("system:hardware", async event => {
     if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-    return require("systeminformation").getAllData();
+    if (process.platform === "win32") {
+      try {
+        return await require("./windowsHardware").readWindowsHardware();
+      } catch (error) {
+        throw new Error("Windows CIM hardware query failed.");
+      }
+    }
+    const si = require("systeminformation");
+    const [system, bios, cpu, graphics, mem] = await Promise.all([
+      si.system(),
+      si.bios(),
+      si.cpu(),
+      si.graphics(),
+      si.mem(),
+    ]);
+    return { system, bios, cpu, graphics, mem };
   });
   ipcMain.handle("ryzenAdj:execute", (event, args) => {
     if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+    // This must also block custom paths saved by earlier Windows releases.
+    if (process.platform !== "linux") throw new Error("RyzenAdj is unavailable on this platform.");
     if (
       !Array.isArray(args) ||
       args.length === 0 ||
@@ -124,16 +122,23 @@ const registerIpcHandlers = () => {
     }
 
     const configuredPath = electronSettings.get(`${appContextSettingsKey}.settings.ryzenAdjPath`);
-    const executablePath =
-      configuredPath || path.join(app.getAppPath(), isDev ? "public" : "build", "bin", "ryzenadj.exe");
+    if (!configuredPath) throw new Error("Select the RyzenAdj executable in Settings.");
     return new Promise(resolve => {
-      execFile(executablePath, args, { windowsHide: true }, (error, stdout, stderr) => {
+      execFile(configuredPath, args, { windowsHide: true }, (error, stdout, stderr) => {
         resolve({
           error: error ? error.message : null,
           output: stdout || stderr || "",
         });
       });
     });
+  });
+  ipcMain.handle("windows:processorLimits", event => {
+    if (!isTrustedRenderer(event) || process.platform !== "win32") throw new Error("Unavailable.");
+    return require("./windowsPower").readProcessorLimits();
+  });
+  ipcMain.handle("windows:powerSettings", event => {
+    if (!isTrustedRenderer(event) || process.platform !== "win32") throw new Error("Unavailable.");
+    return shell.openExternal("ms-settings:powersleep");
   });
   ipcMain.handle("app:setAutoStart", async (event, enabled) => {
     if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
@@ -148,34 +153,14 @@ const registerIpcHandlers = () => {
     }
     if (os.platform() === "win32") {
       if (await autoLaunch.isEnabled()) await autoLaunch.disable();
-      const autostartVBS = path.join(
-        path.dirname(app.getAppPath()),
-        "app.asar.unpacked",
-        "build",
-        "bin",
-        "Ryzen Controller Autostart.vbs"
-      );
-      app.setLoginItemSettings({ openAtLogin: enabled, path: autostartVBS });
+      app.setLoginItemSettings({ openAtLogin: enabled });
       return true;
     }
     throw new Error(`Autostart is not supported on ${os.platform()}.`);
   });
-  ipcMain.handle("app:selectExecutable", async (event, label) => {
-    if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
-    if (typeof label !== "string" || label.length > 128) throw new TypeError("Invalid executable filter label.");
-    const filters =
-      os.platform() === "linux"
-        ? []
-        : [
-            {
-              name: label,
-              extensions: ["exe"],
-            },
-          ];
-    const result = await dialog.showOpenDialog(mainWindow, {
-      properties: ["openFile"],
-      filters,
-    });
+  ipcMain.handle("app:selectExecutable", async event => {
+    if (!isTrustedRenderer(event) || process.platform !== "linux") throw new Error("Unavailable.");
+    const result = await dialog.showOpenDialog(mainWindow, { properties: ["openFile"] });
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
   });
   ipcMain.handle("app:openExternal", async (event, value) => {
@@ -214,29 +199,14 @@ const registerIpcHandlers = () => {
   });
 };
 
-const currentSettings = () => {
-  const localStorage = electronSettings.get(`${app_version_as_string}.appContext.settings`);
-  if (localStorage) {
-    return localStorage;
-  }
-  return false;
-};
+const currentSettings = () => electronSettings.get(`${appContextSettingsKey}.settings`);
 
 const createWindow = () => {
   upgrader();
 
-  let appIcon = "";
-  let trayIcon = "";
-  if (os.platform() === "win32") {
-    appIcon = __dirname + "/icons/app.ico";
-  } else {
-    appIcon = __dirname + "/icons/256x256.png";
-  }
-  if (os.platform() === "win32") {
-    trayIcon = __dirname + "/icons/tray.ico";
-  } else {
-    trayIcon = __dirname + "/icons/128x128.png";
-  }
+  const windows = process.platform === "win32";
+  const appIcon = path.join(__dirname, "icons", windows ? "app.ico" : "256x256.png");
+  const trayIcon = path.join(__dirname, "icons", windows ? "tray.ico" : "128x128.png");
 
   const mainWindowOpt = {
     width: 900,
@@ -252,19 +222,12 @@ const createWindow = () => {
     transparent: true,
   };
 
-  let showOnStart = true;
-  if (currentSettings()) {
-    if (currentSettings().minimizeOnLaunch === true) {
-      showOnStart = false;
-    }
-  }
-  const splashTimeOut = 5000;
-  if (showOnStart) {
+  if (!currentSettings()?.minimizeOnLaunch) {
     mainWindow = Splashscreen.initSplashScreen({
       windowOpts: mainWindowOpt,
       templateUrl: path.join(__dirname, "..", isDev ? "public" : "build", "splash.html"),
       delay: 0,
-      minVisible: splashTimeOut,
+      minVisible: 0,
       splashScreenOpts: {
         height: 900,
         width: 900,
@@ -273,7 +236,6 @@ const createWindow = () => {
     });
   } else {
     mainWindow = new electron.BrowserWindow(mainWindowOpt);
-    mainWindow.hide();
   }
 
   mainWindow.setMenuBarVisibility(false);
@@ -310,16 +272,15 @@ const createWindow = () => {
   });
 
   mainWindow.on("minimize", function(event) {
-    if (currentSettings()) {
-      if (currentSettings().minimizeToTray) {
-        event.preventDefault();
-        // Weird behavior on linux where the "minimize" event is triggered when re-opening the app from tray icon.
-        setTimeout(() => {
-          mainWindow.show();
-          mainWindow.hide();
-        }, 100);
-      }
-    }
+    if (!currentSettings()?.minimizeToTray) return;
+    event.preventDefault();
+    // Linux needs a short delay before hiding a minimized window.
+    const window = mainWindow;
+    setTimeout(() => {
+      if (window.isDestroyed()) return;
+      window.show();
+      window.hide();
+    }, 100);
   });
 
   mainWindow.on("closed", () => (mainWindow = null));
@@ -331,20 +292,22 @@ if (!isPrimaryInstance) {
 }
 
 app.on("second-instance", () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
 });
 
 app.on("ready", () => {
   registerIpcHandlers();
-  ["unlock-screen", "on-ac", "on-battery"].forEach(powerEvent => {
-    powerMonitor.on(powerEvent, () => {
+  if (process.platform === "linux") {
+    powerMonitor.on("unlock-screen", () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("app:powerEvent", powerEvent);
+        mainWindow.webContents.send("app:powerEvent", "unlock-screen");
       }
     });
-  });
-  setTimeout(createWindow, 400);
+  }
+  createWindow();
 });
 
 app.on("window-all-closed", () => {

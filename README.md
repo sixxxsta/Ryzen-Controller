@@ -2,9 +2,7 @@
 
 *_I'm looking for maintainers and reviewers, if you know Electron/React and have some spare times, please open an issue or ping `@storm1er#0376` or `@JamesCJ#2020` on [discord](https://discord.gg/M3hVqnT4pQ)._*
 
-Thanks to https://github.com/FlyGoat/RyzenAdj and his author, ryzenadj.exe is included (windows only for now).
-
-The bundled vulnerable WinRing0 and InpOut components are intentionally not distributed. The current upstream Windows RyzenAdj backend still depends on those kernel drivers, so RyzenAdj hardware control and its scheduled service will not initialize until a safe supported backend is available.
+On Linux, Ryzen Controller uses a separately installed [RyzenAdj](https://github.com/FlyGoat/RyzenAdj). On Windows this branch supports editing presets and viewing Windows power settings. It cannot apply CPU or GPU limits or read RyzenAdj sensors.
 
 - [What's this?](#whats-this)
 - [Installation](#installation)
@@ -34,9 +32,11 @@ The bundled vulnerable WinRing0 and InpOut components are intentionally not dist
 
 ### Windows
 
-- Go to [release page](https://gitlab.com/ryzen-controller-team/ryzen-controller/-/releases)
-- Download the latest `Ryzen Controller Setup X.X.X.exe`
-- Enjoy!
+Use a build of this branch. Older installers may still contain WinRing0. [Microsoft documents the WinRing0 vulnerability](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/microsoft-defender-antivirus-alert-vulnerabledriver-winnt-winring0). Leave quarantined copies in quarantine and keep Defender enabled. Uninstall older copies of Ryzen Controller through Windows Settings. Building the project does not remove existing installations or scheduled tasks.
+
+The app runs without administrator privileges. **Status** shows the maximum processor state for AC and battery power from the active Windows plan. Open Windows power settings to make changes, then select **Refresh**. These percentages are independent of RyzenAdj power and temperature limits. Use the laptop manufacturer's utility for supported fan and performance profiles.
+
+The Windows build omits the legacy RyzenAdj binaries and service. It ignores saved executable paths and automatic preset triggers. You can still load, edit and save presets. If you previously used the old autostart script, toggle automatic startup in Settings to register the new executable.
 
 ### Debian like
 
@@ -86,7 +86,7 @@ _See https://github.com/electron-userland/electron-builder/issues/1147#issuecomm
 
 ### Pre-requisite
 
-- NodeJS v10.18.0 or newer.
+- Node.js 22.12.0 or newer.
 - About building dependencies:
   - No dependencies for windows installer
   - See [electron-installer-debian requirements](https://github.com/electron-userland/electron-installer-debian#requirements)
@@ -106,12 +106,14 @@ yarn start # You may want to look at "start:*" scripts in package.json
 
 #### Using Windows
 
-```bash
-cd project
-yarn docker # may not be needed, depends on your machine
-yarn clean # You may want to look at "clean:*" scripts in package.json
-yarn dist-pack-win # You may want to look at "dist-pack:*" scripts in package.json
+From the repository root with dependencies installed, run the following in PowerShell.
+
+```powershell
+yarn build
+yarn dist-unpack:electron
 ```
+
+Run `dist\win-unpacked\Ryzen Controller.exe`. To create the installer, run `yarn dist-pack-win` after building. The build rejects legacy assets in `public/bin` and native binaries in `public`.
 
 #### Using Linux
 

@@ -48,6 +48,7 @@ class PresetButtons extends React.Component<PresetButtonsProps, {}> {
             <div className="uk-button-group uk-margin-right">
               <button
                 className="uk-button uk-button-small uk-button-primary"
+                disabled={window.ryzenController.platform === "win32"}
                 uk-tooltip={`title: ${applyPresetTooltip}`}
                 onClick={this.applyPreset(ryzenControllerAppContext)}
               >

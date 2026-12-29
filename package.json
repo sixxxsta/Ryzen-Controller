@@ -5,7 +5,7 @@
   "scripts": {
     "all": "yarn clean && yarn dist-pack",
     "1______________________________________________________________": "echo Basic scripts",
-    "build": "react-scripts build",
+    "build": "node scripts/check-public.js && react-scripts build",
     "test": "react-scripts test",
     "lint": "prettier --write src/**/*.{js,jsx,ts,tsx,json,css,scss,md}",
     "2______________________________________________________________": "echo Cleaning scripts",
@@ -108,8 +108,10 @@
     "appId": "ryzen-team.app.ryzen-controller",
     "productName": "Ryzen Controller",
     "icon": "./build/icons/app.ico",
-    "asarUnpack": [
-      "**/build/bin/*"
+    "files": [
+      "build/**/*",
+      "!build/bin/**",
+      "!build/**/*.{sys,dll,exe}"
     ],
     "linux": {
       "category": "Utility",
@@ -130,7 +132,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "win": {
-      "requestedExecutionLevel": "requireAdministrator"
+      "requestedExecutionLevel": "asInvoker"
     }
   },
   "husky": {

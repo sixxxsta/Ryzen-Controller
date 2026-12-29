@@ -44,7 +44,7 @@ function SysInfoCards() {
                   <br />
                   {biosVersionText} {bios.version} {bios.revision ? `rev${bios.revision}` : ""}
                   <br />
-                  {(mem.total / (1024 * 1024 * 1024)).toFixed(2)}Gb Ram
+                  {(mem.total / (1024 * 1024 * 1024)).toFixed(2)} GiB RAM
                 </React.Fragment>
               )}
             </Card>
@@ -77,11 +77,15 @@ function SysInfoCards() {
                     })}
                   >
                     {controller.vendor} {controller.model}
-                    <br />
-                    {variablesInTranslation(gpuPerfDescText, {
-                      ram: controller.vram.toString(),
-                      dyn: controller.vramDynamic.toString(),
-                    })}
+                    {controller.vram != null && controller.vramDynamic != null && (
+                      <React.Fragment>
+                        <br />
+                        {variablesInTranslation(gpuPerfDescText, {
+                          ram: controller.vram.toString(),
+                          dyn: controller.vramDynamic.toString(),
+                        })}
+                      </React.Fragment>
+                    )}
                   </Card>
                 ))}
               </React.Fragment>

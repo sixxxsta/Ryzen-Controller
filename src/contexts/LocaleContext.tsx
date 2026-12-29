@@ -2,8 +2,14 @@ import { createContext } from "react";
 import LocaleTranslations from "../locales/LocaleTranslations";
 import AppVersion from "./AppVersion";
 
-const electronSettings = window.ryzenController.settings;
 const localeSettingsKey = `${AppVersion.string}.locale`;
+
+// Changing languages reloads the renderer. Avoid synchronous IPC for every label.
+const savedLocale = window.ryzenController.settings.get(localeSettingsKey);
+export const currentLocale: AvailableLanguages =
+  typeof savedLocale === "string" && Object.prototype.hasOwnProperty.call(LocaleTranslations, savedLocale)
+    ? (savedLocale as AvailableLanguages)
+    : "en";
 
 const LocaleContext = createContext({
   is: "en",
@@ -66,10 +72,7 @@ function variablesInTranslation(sentence: string, variables: Record<string, stri
  * @param variables Variables to replace in the sentence
  */
 function getTranslation(id: string, fallback?: string, variables?: Record<string, string>): string {
-  const currentLocale = electronSettings.get(localeSettingsKey)
-    ? (electronSettings.get(localeSettingsKey) as AvailableLanguages)
-    : "en";
-  var sentence: string | undefined = LocaleTranslations[currentLocale][id];
+  let sentence: string | undefined = LocaleTranslations[currentLocale][id];
 
   if (!sentence && sentence !== "") {
     console.warn(`Missing translation for ${id} in locale ${currentLocale}.`);
@@ -84,7 +87,7 @@ function getTranslation(id: string, fallback?: string, variables?: Record<string
   }
 
   if (variables) {
-    variablesInTranslation(sentence, variables);
+    return variablesInTranslation(sentence, variables);
   }
 
   return sentence;

@@ -1,5 +1,5 @@
 /* Add language here with the corresponding json file, use en.json as reference */
-export default {
+const LocaleTranslations = {
   en: require("./en.json") as Record<string, string>,
   es: require("./es.json") as Record<string, string>,
   fr: require("./fr.json") as Record<string, string>,
@@ -10,3 +10,5 @@ export default {
   ua: require("./ua.json") as Record<string, string>,
   ko: require("./ko.json") as Record<string, string>,
 };
+
+export default LocaleTranslations;

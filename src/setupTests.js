@@ -6,26 +6,22 @@ import "@testing-library/jest-dom/extend-expect";
 
 window.ryzenController = {
   platform: "linux",
-  isDev: true,
-  getAppPath: () => "",
   isWindowVisible: () => true,
   fileExists: () => true,
   settings: {
     get: () => undefined,
     set: () => undefined,
-    delete: () => undefined,
   },
   getSystemInfo: () =>
     Promise.resolve({
       cpu: false,
       graphics: false,
       mem: false,
-      memLayout: false,
       system: false,
       bios: false,
-      signature: false,
-      permissiveSignature: false,
     }),
+  readProcessorLimits: () => Promise.resolve({ ac: 100, dc: 95 }),
+  openPowerSettings: () => Promise.resolve(),
   executeRyzenAdj: () => Promise.resolve(""),
   setAutoStart: () => Promise.resolve(true),
   selectExecutable: () => Promise.resolve(null),

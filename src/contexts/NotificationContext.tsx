@@ -86,10 +86,12 @@ const error = function(message: string, group?: string): void {
   });
 };
 
-export default {
+const NotificationContext = {
   success,
   talk,
   warning,
   error,
   custom,
 };
+
+export default NotificationContext;

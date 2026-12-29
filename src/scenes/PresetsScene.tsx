@@ -228,8 +228,12 @@ class PresetsScene extends React.Component<{}, PresetsOnlineContextType> {
                 </ul>
                 <SceneTitle title={onlinePresetTitleText} />
                 <PresetOnline />
-                <SceneTitle title={autoApplyTitleText} />
-                <PresetAutoApplyCards />
+                {window.ryzenController.platform !== "win32" && (
+                  <React.Fragment>
+                    <SceneTitle title={autoApplyTitleText} />
+                    <PresetAutoApplyCards />
+                  </React.Fragment>
+                )}
               </React.Fragment>
             );
           }}
