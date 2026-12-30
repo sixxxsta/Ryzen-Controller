@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link, useLocation, useHistory } from "react-router-dom";
+import WindowsThermal from "../components/WindowsThermal";
 import { Icon } from "../components/WindowsShell";
 import { PlanManager, WindowsControls } from "../components/WindowsControls";
 import { MetricCard, MonitorPage, useMonitor } from "../components/WindowsMonitor";
@@ -181,6 +182,7 @@ export default function WindowsPowerScene() {
           {state && <Summary state={state} />}
         </>
       )}
+      {pathname === "/controls" && <WindowsThermal />}
       {state && pathname === "/controls" && (
         <WindowsControls key={state.id + JSON.stringify(state.policy)} state={state} busy={busy} run={run} />
       )}

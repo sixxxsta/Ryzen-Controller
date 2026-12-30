@@ -298,6 +298,23 @@
     color: var(--text);
     padding: 20px;
   }
+  .rc-thermal {
+    margin-bottom: 20px;
+    strong {
+      color: var(--accent);
+      font-size: 20px;
+    }
+    .rc-actions {
+      margin-top: 16px;
+    }
+    .rc-banner {
+      margin: 14px 0 0;
+    }
+    input[type="checkbox"] {
+      min-width: 0;
+      accent-color: var(--accent);
+    }
+  }
   .rc-block {
     border: 0;
     padding: 0;

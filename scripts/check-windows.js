@@ -20,11 +20,16 @@ for (const name of [
   "windowsMonitor.js",
   "windowsGame.js",
   "windowsTray.js",
+  "windowsThermal.js",
 ]) {
   assert.ok(
     asar.extractFile(archive, "build/" + name).equals(fs.readFileSync(path.resolve(__dirname, "../build", name))),
     name
   );
+}
+for (const file of ["Thermal.exe", "RyzenSMU.bin", "COPYING", "NOTICE.txt", "RyzenSMU.p"]) {
+  const resource = fs.readFileSync(path.join(root, "resources/thermal", file));
+  assert.ok(resource.equals(fs.readFileSync(path.join(__dirname, "../dist/thermal", file))), file);
 }
 const exe = fs.readFileSync(path.join(root, "Ryzen Controller.exe")).toString("latin1");
 assert.match(exe, /<requestedExecutionLevel level="asInvoker"/);

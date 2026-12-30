@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("ryzenController", {
     set: (key, value) => syncRequest("settings:set", key, toIpcValue(value)),
   },
   getSystemInfo: () => ipcRenderer.invoke("system:hardware"),
+  thermal: request => ipcRenderer.invoke("windows:thermal", toIpcValue(request)),
   power: request => ipcRenderer.invoke("windows:power", toIpcValue(request)),
   game: request => ipcRenderer.invoke("windows:game", toIpcValue(request)),
   onGameChange: callback => {

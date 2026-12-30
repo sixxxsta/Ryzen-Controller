@@ -94,7 +94,9 @@ jobs:
 
           Download and run Ryzen-Controller-Setup-x64.exe to install for your Windows account and create a desktop shortcut. The ZIP is an optional application folder that must be extracted in full.
 
-          The application is unsigned. SHA256SUMS.txt contains the archive checksum. Direct Windows TDP control is unavailable.
+          CPU controls can read and apply a temperature limit on supported Ryzen 5 7535HS systems with PawnIO 2.2.0 already installed. Windows requests elevation for Thermal.exe on each operation. Direct Windows TDP control is unavailable.
+
+          The installer, application and helper are unsigned. SHA256SUMS.txt covers both downloads.
           EOF
           printf '\nSource commit %s\n' "$GITHUB_SHA" >> notes.md
           gh release create "$RELEASE_TAG" release/Ryzen-Controller-Setup-x64.exe release/Ryzen-Controller-Windows-x64.zip release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Ryzen Controller Windows build $GITHUB_RUN_NUMBER" --notes-file notes.md --latest

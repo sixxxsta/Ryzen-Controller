@@ -10,10 +10,11 @@
     "test": "react-scripts test",
     "test:ci": "react-scripts test --watchAll=false --runInBand",
     "build": "node scripts/check-public.js && react-scripts build",
-    "pack:win": "node node_modules/electron/install.js && electron-builder --win --x64 --dir --publish never --config.electronDist=node_modules/electron/dist && node scripts/check-windows.js",
+    "pack:win": "node scripts/build-thermal.js && node node_modules/electron/install.js && electron-builder --win --x64 --dir --publish never --config.electronDist=node_modules/electron/dist && node scripts/check-windows.js",
     "dist:win": "run-s build pack:win installer:win",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
-    "installer:win": "electron-builder --win nsis --x64 --prepackaged dist/win-unpacked --publish never"
+    "installer:win": "electron-builder --win nsis --x64 --prepackaged dist/win-unpacked --publish never",
+    "build:thermal": "node scripts/build-thermal.js"
   },
   "main": "public/electron.js",
   "private": true,
@@ -106,7 +107,20 @@
       "maintainer": "sixxxsta <sixxxsta@users.noreply.github.com>"
     },
     "win": {
-      "requestedExecutionLevel": "asInvoker"
+      "requestedExecutionLevel": "asInvoker",
+      "extraResources": [
+        {
+          "from": "dist/thermal",
+          "to": "thermal",
+          "filter": [
+            "Thermal.exe",
+            "RyzenSMU.bin",
+            "COPYING",
+            "NOTICE.txt",
+            "RyzenSMU.p"
+          ]
+        }
+      ]
     },
     "nsis": {
       "artifactName": "Ryzen-Controller-Setup-x64.exe",

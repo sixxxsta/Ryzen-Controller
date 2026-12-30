@@ -34,13 +34,11 @@ class RyzenAdjBottomBar extends React.PureComponent {
                     : "uk-light uk-background-primary";
                 return (
                   <div className={`uk-padding-small uk-position-fixed uk-position-bottom-right ${classes}`}>
-                    <button
-                      disabled={window.ryzenController.platform === "win32"}
-                      className="uk-button uk-button-primary"
-                      onClick={this.apply(ryzenControllerAppContext)}
-                    >
-                      {applyText}
-                    </button>
+                    {window.ryzenController.platform !== "win32" && (
+                      <button className="uk-button uk-button-primary" onClick={this.apply(ryzenControllerAppContext)}>
+                        {applyText}
+                      </button>
+                    )}
                     <button
                       className="uk-button uk-button-default uk-margin-left"
                       onClick={this.createNewPreset(ryzenControllerAppContext)}

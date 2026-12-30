@@ -1,5 +1,5 @@
 import * as React from "react";
-import { act } from "react-dom/test-utils";
+import { act, Simulate } from "react-dom/test-utils";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { newerRelease } from "./components/WindowsUpdates";
@@ -92,16 +92,73 @@ test("Windows can retry when powercfg is unavailable", async () => {
   expect(view.queryByText(/Could not read/)).toBeNull();
 });
 
-test("Windows retains the preset editor without allowing Apply", () => {
+test("Windows applies only an explicit temperature change and offers verified restoration", async () => {
+  const execute = jest.spyOn(bridge, "executeRyzenAdj");
+  const thermal = jest
+    .spyOn(bridge, "thermal")
+    .mockResolvedValueOnce({ original: null })
+    .mockResolvedValueOnce({ limit: 90, previous: 95, temperature: 76.4, original: 95 })
+    .mockResolvedValueOnce({ limit: 95, previous: 90, temperature: 76, original: null });
   const view = renderScene("/cpu");
-  expect(view.getByText("Apply")).toBeDisabled();
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(view.queryByText("Apply")).toBeNull();
   expect(view.getByText("Create preset")).toBeEnabled();
+  const slider = view.getByLabelText("CPU temperature limit") as HTMLInputElement;
+  act(() => {
+    slider.value = "90";
+    Simulate.change(slider);
+  });
+  expect(thermal).toHaveBeenCalledTimes(1);
+  expect(thermal).toHaveBeenCalledWith({ action: "status" });
+  await act(async () => {
+    view.getByText("Apply limit 90 °C").click();
+  });
+  expect(thermal).toHaveBeenLastCalledWith({ action: "apply", limit: 90 });
+  expect(view.getByText(/Last verified limit 90 °C .*76.4 °C/)).toBeInTheDocument();
+  await act(async () => {
+    view.getByText("Restore 95 °C").click();
+  });
+  expect(thermal).toHaveBeenLastCalledWith({ action: "restore" });
+  expect(view.queryByText("Restore 95 °C")).toBeNull();
+  expect(view.getByText(/Last verified limit 95 °C/)).toBeInTheDocument();
+  expect(execute).not.toHaveBeenCalled();
 });
 
-test("editing a draft does not write settings until a preset is saved", () => {
+test("CPU controls report a stale limit and require another read", async () => {
+  const thermal = jest
+    .spyOn(bridge, "thermal")
+    .mockResolvedValueOnce({ original: null })
+    .mockResolvedValueOnce({ error: "stale" })
+    .mockResolvedValueOnce({ limit: 95, temperature: 71, original: null });
+  const view = renderScene("/controls");
+  await view.findByText("Quiet");
+  const apply = view.getByText("Apply limit 85 °C");
+  await act(async () => {
+    apply.click();
+  });
+  expect(view.getByText(/limit changed/)).toBeInTheDocument();
+  expect(apply).toBeDisabled();
+  await act(async () => {
+    view.getByText("Read limit").click();
+  });
+  expect(thermal).toHaveBeenLastCalledWith({ action: "read" });
+  expect(apply).toBeEnabled();
+});
+
+test("missing PawnIO leaves Windows power settings available", async () => {
+  jest.spyOn(bridge, "thermal").mockResolvedValue({ error: "missing" });
+  const view = renderScene("/controls");
+  expect(await view.findByText(/PawnIO 2.2.0 was not found/)).toBeInTheDocument();
+  expect(view.getByText("Apply limit 85 °C")).toBeDisabled();
+  expect(view.getByText("Quiet")).toBeEnabled();
+});
+
+test("editing a draft does not write settings until a preset is saved", async () => {
   const write = jest.spyOn(bridge.settings, "set");
   const view = renderScene("/cpu");
-  act(() => {
+  await act(async () => {
     view.getByLabelText("CPU TDP (W)").click();
   });
   expect(view.container.querySelector("input[type=range]")).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import NotificationContext from "../contexts/NotificationContext";
 import RyzenControllerAppContext, { executeRyzenAdjUsingPreset } from "../contexts/RyzenControllerAppContext";
 import { getTranslation, variablesInTranslation } from "../contexts/LocaleContext";
@@ -28,14 +29,15 @@ class PresetButtons extends React.Component<PresetButtonsProps, {}> {
         {(ryzenControllerAppContext: RyzenControllerAppContextType) => (
           <div className="uk-flex uk-flex-right uk-flex-middle uk-height-1-1 uk-flex-wrap">
             <div className="uk-button-group uk-margin-right">
-              <button
-                className="uk-button uk-button-small uk-button-primary"
-                disabled={window.ryzenController.platform === "win32"}
-                uk-tooltip={`title: ${applyPresetTooltip}`}
-                onClick={this.applyPreset(ryzenControllerAppContext)}
-              >
-                {applyBtnText}
-              </button>
+              {window.ryzenController.platform !== "win32" && (
+                <button
+                  className="uk-button uk-button-small uk-button-primary"
+                  uk-tooltip={`title: ${applyPresetTooltip}`}
+                  onClick={this.applyPreset(ryzenControllerAppContext)}
+                >
+                  {applyBtnText}
+                </button>
+              )}
               <button
                 className="uk-button uk-button-small uk-button-danger"
                 onClick={this.removePreset(ryzenControllerAppContext)}
@@ -44,13 +46,23 @@ class PresetButtons extends React.Component<PresetButtonsProps, {}> {
               </button>
             </div>
             <div className="uk-button-group uk-margin-right">
-              <button
-                className="uk-button uk-button-small uk-button-default"
-                uk-tooltip={`title: ${loadPresetTooltip}`}
-                onClick={this.loadPreset(ryzenControllerAppContext)}
-              >
-                {loadBtnText}
-              </button>
+              {window.ryzenController.platform === "win32" ? (
+                <Link
+                  to="/cpu"
+                  className="uk-button uk-button-small uk-button-default"
+                  onClick={this.loadPreset(ryzenControllerAppContext)}
+                >
+                  {loadBtnText}
+                </Link>
+              ) : (
+                <button
+                  className="uk-button uk-button-small uk-button-default"
+                  uk-tooltip={`title: ${loadPresetTooltip}`}
+                  onClick={this.loadPreset(ryzenControllerAppContext)}
+                >
+                  {loadBtnText}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -67,9 +79,7 @@ class PresetButtons extends React.Component<PresetButtonsProps, {}> {
     };
   }
 
-  loadPreset(
-    ryzenControllerAppContext: RyzenControllerAppContextType
-  ): (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void {
+  loadPreset(ryzenControllerAppContext: RyzenControllerAppContextType): () => void {
     return () => {
       ryzenControllerAppContext.updateCurrentSettings(this.props.preset);
       const loadedPresetTextVariable = variablesInTranslation(loadedPresetText, {

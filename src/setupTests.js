@@ -20,6 +20,7 @@ window.ryzenController = {
       system: false,
       bios: false,
     }),
+  thermal: () => Promise.resolve({ original: null }),
   power: () =>
     Promise.resolve({
       result: {

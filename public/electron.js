@@ -132,6 +132,7 @@ const registerIpcHandlers = () => {
     });
   });
   if (process.platform === "win32") {
+    require("./windowsThermal").registerThermal({ app, ipcMain, store: electronSettings, isTrustedRenderer });
     const power = require("./windowsPower").createPowerManager(electronSettings);
     const monitor = require("./windowsMonitor").createMonitor();
     const game = require("./windowsGame").createGameRule(

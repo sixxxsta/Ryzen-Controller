@@ -18,6 +18,14 @@ type PowerRequest =
   | { action: "restore"; id: string; expected: CpuPolicy }
   | { action: "activate" | "export"; id: string; target: string }
   | { action: "import"; id: string };
+type ThermalRequest = { action: "status" | "read" | "restore" } | { action: "apply"; limit: number; expected?: number };
+type ThermalResult = {
+  limit?: number;
+  previous?: number;
+  temperature?: number;
+  error?: string;
+  original?: number | null;
+};
 type MonitorSample = {
   time: number;
   cpu: string;
@@ -41,6 +49,7 @@ interface Window {
       set(key: string, value: any): void;
     };
     getSystemInfo(): Promise<import("./contexts/SysInfoContext").HardwareInfo>;
+    thermal(request: ThermalRequest): Promise<ThermalResult>;
     power(request: PowerRequest): Promise<{ result?: PowerState | null; error?: string }>;
     game(
       request: { action: "status" | "stop" } | { action: "start"; exe: string; target: string }
