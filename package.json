@@ -10,7 +10,7 @@
     "test": "react-scripts test",
     "test:ci": "react-scripts test --watchAll=false --runInBand",
     "build": "node scripts/check-public.js && react-scripts build",
-    "pack:win": "electron-builder --win --x64 --dir --publish never --config.electronDist=node_modules/electron/dist && node scripts/check-windows.js",
+    "pack:win": "node node_modules/electron/install.js && electron-builder --win --x64 --dir --publish never --config.electronDist=node_modules/electron/dist && node scripts/check-windows.js",
     "dist:win": "run-s build pack:win",
     "dist:linux": "npm run build && electron-builder --linux --publish never"
   },
