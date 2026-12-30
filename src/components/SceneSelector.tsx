@@ -9,7 +9,6 @@ const powerTitleText = getTranslation("sceneSelector.powerTitle", "Power");
 const statusTitleText = getTranslation("sceneSelector.statusTitle", "Status");
 const presetsTitleText = getTranslation("sceneSelector.presetsTitle", "Presets");
 const settingsTitleText = getTranslation("sceneSelector.settingsTitle", "Settings");
-const releasesTitleText = getTranslation("sceneSelector.releasesTitle", "Releases");
 
 function Tabs(props: { tabName: string; tabLocation: string; currentLocation: string }) {
   let isActive = "";
@@ -44,15 +43,6 @@ function SceneSelector() {
                       <Tabs tabName={statusTitleText} tabLocation="/status" currentLocation={currentLocation} />
                       <Tabs tabName={presetsTitleText} tabLocation="/presets" currentLocation={currentLocation} />
                       <Tabs tabName={settingsTitleText} tabLocation="/settings" currentLocation={currentLocation} />
-                      <li>
-                        <a
-                          href="https://gitlab.com/ryzen-controller-team/ryzen-controller/-/releases"
-                          onClick={openExternal("https://gitlab.com/ryzen-controller-team/ryzen-controller/-/releases")}
-                        >
-                          <span uk-icon="link"></span>
-                          {releasesTitleText}
-                        </a>
-                      </li>
                     </ul>
                   );
                 }}
@@ -63,19 +53,6 @@ function SceneSelector() {
       }}
     </LightModeContext.Consumer>
   );
-}
-
-/**
- * This method open the given URL using external browser.
- * @param url The URL to be opened.
- * @return function
- */
-function openExternal(url: string) {
-  return function openExternalNow(e: React.MouseEvent<HTMLAnchorElement>) {
-    e.preventDefault();
-    window.ryzenController.openExternal(url).catch(error => console.error("Unable to open external link.", error));
-    return false;
-  };
 }
 
 export default SceneSelector;

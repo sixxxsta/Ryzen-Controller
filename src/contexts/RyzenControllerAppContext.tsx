@@ -1,6 +1,5 @@
 import { createContext } from "react";
 import { getOptionDefinition, executeRyzenAdj, createRyzenAdjCommandLine } from "./RyzenAdjContext";
-import compareVersions from "compare-versions";
 import NotificationContext from "./NotificationContext";
 import { getTranslation } from "./LocaleContext";
 import AppVersion from "./AppVersion";
@@ -10,10 +9,6 @@ const appContextSettingsKey = `${AppVersion.string}.appContext`;
 let reApplyPeriodicallyInterval: ReturnType<typeof setInterval> | false = false;
 
 const invalidPresetText = getTranslation("appContext.invalidPreset", "Unable to apply invalid preset");
-const newReleaseAvailableText = getTranslation(
-  "appContext.newReleaseAvailable",
-  "A new release is available, please check the release tab."
-);
 const ryzenAdjPathWrongPathText = getTranslation(
   "appContext.ryzenAdjPath.wrongPath",
   "Select the RyzenAdj executable in Settings."
@@ -349,34 +344,6 @@ const executeRyzenAdjUsingPreset = function(presetName: string): boolean {
   return true;
 };
 
-const checkIfNewerReleaseExist = function(): void {
-  const currentVersion = process.env?.REACT_APP_VERSION;
-  if (!currentVersion) {
-    return;
-  }
-
-  fetch("https://gitlab.com/api/v4/projects/11046417/releases")
-    .then(response => response.json())
-    .then(data => {
-      const last_released_version = data[0]?.tag_name;
-      if (!last_released_version) {
-        throw new Error("Unable to check for new release");
-      }
-      if (compareVersions.compare(currentVersion, last_released_version, "<")) {
-        return true;
-      }
-      return false;
-    })
-    .then((isNewReleaseExist: boolean) => {
-      if (isNewReleaseExist) {
-        NotificationContext.talk(newReleaseAvailableText);
-      }
-    })
-    .catch(err => {
-      console.warn(err);
-    });
-};
-
 export default RyzenControllerAppContext;
 export {
   context as defaultRyzenControllerAppContext,
@@ -385,7 +352,6 @@ export {
   RyzenControllerSettingsDefinitions,
   getSettingDefinition,
   executeRyzenAdjUsingPreset,
-  checkIfNewerReleaseExist as checkNewVersion,
   isPresetValid,
   appContextSettingsKey,
 };

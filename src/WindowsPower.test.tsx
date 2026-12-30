@@ -56,6 +56,13 @@ test("Windows opens the power plan without activating old RyzenAdj settings", as
   expect(open).toHaveBeenCalledTimes(1);
 });
 
+test("local presets do not request hardware information", () => {
+  const hardware = jest.spyOn(bridge, "getSystemInfo");
+  const view = renderScene("/presets");
+  expect(view.getByText("Create preset")).toBeInTheDocument();
+  expect(hardware).not.toHaveBeenCalled();
+});
+
 test("settings load hardware on demand and tolerate missing GPU memory data", async () => {
   const hardware = jest.spyOn(bridge, "getSystemInfo").mockResolvedValue({
     cpu: { manufacturer: "AMD", brand: "Ryzen", speedmax: "3.30", physicalCores: 6, cores: 12 },

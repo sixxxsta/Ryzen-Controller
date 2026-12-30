@@ -6,7 +6,6 @@ import Scene from "./scenes/Scene";
 import { HashRouter as Router } from "react-router-dom";
 import { SysInfoProvider } from "./contexts/SysInfoContext";
 import LightModeContext, { lightModeSettingsKey } from "./contexts/LightModeContext";
-import { checkNewVersion } from "./contexts/RyzenControllerAppContext";
 import LocaleContext, { currentLocale, localeSettingsKey } from "./contexts/LocaleContext";
 import LocaleSelectorModal from "./components/LocaleSelectorModal";
 const electronSettings = window.ryzenController.settings;
@@ -55,10 +54,6 @@ class App extends React.Component<{}, AppState> {
     return (
       electronSettings.get(lightModeSettingsKey) || (window.ryzenController.platform === "win32" ? "dark" : "light")
     );
-  }
-
-  componentDidMount() {
-    checkNewVersion();
   }
 
   render() {

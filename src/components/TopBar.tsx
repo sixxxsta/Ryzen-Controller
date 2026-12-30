@@ -2,11 +2,7 @@ import * as React from "react";
 import logo from "../assets/icon.png";
 import Badge from "./Badge";
 import LightModeContext from "../contexts/LightModeContext";
-import { getTranslation } from "../contexts/LocaleContext";
 import AppVersion from "../contexts/AppVersion";
-
-const beerText = getTranslation("topbar.beer", "Buy us some beers ❤️");
-const discordText = getTranslation("topbar.discord", "Ask for help");
 
 function TopBar() {
   return (
@@ -23,20 +19,8 @@ function TopBar() {
       <Badge
         className="uk-margin-left badge"
         value={AppVersion.semver}
-        onClick={openExternal("https://gitlab.com/ryzen-controller-team/ryzen-controller/releases")}
+        onClick={openExternal("https://github.com/sixxxsta/Ryzen-Controller")}
         background="#EE0000"
-      />
-      <Badge
-        className="uk-margin-left badge"
-        value={beerText}
-        onClick={openExternal("https://www.patreon.com/ryzencontrollerteam")}
-        background="#888888"
-      />
-      <Badge
-        className="uk-margin-left badge"
-        value={discordText}
-        onClick={openExternal("https://discord.gg/8E7TxQmqv2")}
-        background="#888888"
       />
       <LightModeContext.Consumer>
         {mode => (

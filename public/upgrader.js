@@ -61,9 +61,6 @@ function from_2_0_0_MoveLocale() {
 function from_2_0_0_MoveReApplyPeriodically() {
   electronSettings.set(`${app_version_as_string}.reApplyPeriodically`, electronSettings.get("reApplyPeriodically"));
 }
-function from_2_0_0_MoveVotedPresets() {
-  electronSettings.set(`${app_version_as_string}.votedPresets`, electronSettings.get("votedPresets"));
-}
 
 function upgradeFromPreviousVersion() {
   if (isDev) console.log("Upgrading storage...");
@@ -75,7 +72,6 @@ function upgradeFromPreviousVersion() {
       from_2_0_0_MoveLightMode(previousVersion);
       from_2_0_0_MoveLocale(previousVersion);
       from_2_0_0_MoveReApplyPeriodically(previousVersion);
-      from_2_0_0_MoveVotedPresets(previousVersion);
       if (isDev) console.log("... from 2.0.0");
       break;
 

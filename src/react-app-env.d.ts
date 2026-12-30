@@ -164,23 +164,3 @@ type RyzenControllerAppContextType = {
   removePreset(name: keyof RyzenAdjOptionListNamedType): void;
   updateSettings(settings: Partial<RyzenControllerSettings>): void;
 };
-
-type ApiPreset = {
-  id: number;
-  systemHash: string;
-  permissiveSystemHash: string;
-  upvote: number;
-  downvote: number;
-  name: string;
-  ryzenAdjArguments: RyzenAdjOptionListType;
-};
-
-type PresetsOnlineContextType = {
-  error: boolean;
-  loading: boolean;
-  list: Array<ApiPreset>;
-  update(): void;
-  uploadPreset(preset: Partial<ApiPreset>): Promise<ApiPreset>;
-  upvote(presetId: number): Promise<ApiPreset>;
-  downvote(presetId: number): Promise<ApiPreset>;
-};
