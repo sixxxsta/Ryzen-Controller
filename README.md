@@ -8,12 +8,12 @@ Windows CPU power policies and performance monitoring with dark and light themes
 
 ## Download
 
-1. Open [Windows build](https://github.com/sixxxsta/Ryzen-Controller/actions/workflows/windows.yml).
-2. Select the latest successful master run and download **Ryzen-Controller-Windows-x64** under **Artifacts**. Sign in to GitHub to download.
-3. Extract the artifact and the enclosed Ryzen-Controller-Windows-x64.zip into a permanent folder.
+1. Open [the latest release](https://github.com/sixxxsta/Ryzen-Controller/releases/latest).
+2. Download Ryzen-Controller-Windows-x64.zip under Assets.
+3. Extract the entire ZIP into a permanent folder.
 4. Run Ryzen Controller.exe. Keep all extracted files together.
 
-The artifact includes SHA256SUMS.txt and is retained for 30 days. This is an unsigned Windows x64 application folder. Windows may show a publisher warning.
+Releases include SHA256SUMS.txt. Every successful master push or manual master build publishes a new numbered release. Pull requests produce Actions artifacts only. This is an unsigned Windows x64 application folder. Windows may show a publisher warning.
 
 ## Features
 
@@ -34,7 +34,7 @@ Temperature and CPU package power require an existing Libre Hardware Monitor WMI
 
 Old installations can still contain WinRing0. This build does not uninstall them or remove scheduled tasks. Keep Defender enabled and leave quarantined files in quarantine. Legacy Windows RyzenAdj paths and automatic preset triggers are ignored. Toggle startup in Settings to replace old autostart registration.
 
-The old online preset service and automatic update queries have been removed. Profiles stay local. Download updates through Actions. Managed PCs may restrict power plan changes.
+The old online preset service and automatic update queries have been removed. Profiles stay local. Download updates through GitHub Releases. Managed PCs may restrict power plan changes.
 
 ## Development
 
