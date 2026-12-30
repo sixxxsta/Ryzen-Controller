@@ -46,12 +46,15 @@ jobs:
           Compress-Archive -Path 'dist/win-unpacked/*' -DestinationPath 'dist/Ryzen-Controller-Windows-x64.zip'
           $hash = (Get-FileHash 'dist/Ryzen-Controller-Windows-x64.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Ryzen-Controller-Windows-x64.zip" | Set-Content 'dist/SHA256SUMS.txt' -Encoding ascii
-          "Download the Windows x64 ZIP from the artifacts below. Extract the entire archive and run Ryzen Controller.exe. This build is unsigned. Commit $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+          $setupHash = (Get-FileHash 'dist/Ryzen-Controller-Setup-x64.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$setupHash  Ryzen-Controller-Setup-x64.exe" | Add-Content 'dist/SHA256SUMS.txt' -Encoding ascii
+          "Download and run Ryzen-Controller-Setup-x64.exe to install. The ZIP is also available. This build is unsigned. Commit $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Ryzen-Controller-Windows-x64
           path: |
             dist/Ryzen-Controller-Windows-x64.zip
+            dist/Ryzen-Controller-Setup-x64.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
@@ -82,10 +85,10 @@ jobs:
           cat > notes.md <<'EOF'
           Automated Windows x64 build from master.
 
-          Download Ryzen-Controller-Windows-x64.zip below, extract the whole archive and run Ryzen Controller.exe. Keep all extracted files together.
+          Download and run Ryzen-Controller-Setup-x64.exe to install for your Windows account and create a desktop shortcut. The ZIP is an optional application folder that must be extracted in full.
 
           The application is unsigned. SHA256SUMS.txt contains the archive checksum. Direct Windows TDP control is unavailable.
           EOF
           printf '\nSource commit %s\n' "$GITHUB_SHA" >> notes.md
-          gh release create "$RELEASE_TAG" release/Ryzen-Controller-Windows-x64.zip release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Ryzen Controller Windows build $GITHUB_RUN_NUMBER" --notes-file notes.md --latest
+          gh release create "$RELEASE_TAG" release/Ryzen-Controller-Setup-x64.exe release/Ryzen-Controller-Windows-x64.zip release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Ryzen Controller Windows build $GITHUB_RUN_NUMBER" --notes-file notes.md --latest
           echo "Download https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"

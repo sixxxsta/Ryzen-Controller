@@ -9,11 +9,13 @@ Windows CPU power policies and performance monitoring with dark and light themes
 ## Download
 
 1. Open [the latest release](https://github.com/sixxxsta/Ryzen-Controller/releases/latest).
-2. Download Ryzen-Controller-Windows-x64.zip under Assets.
-3. Extract the entire ZIP into a permanent folder.
-4. Run Ryzen Controller.exe. Keep all extracted files together.
+2. Download **Ryzen-Controller-Setup-x64.exe** under Assets.
+3. Run the installer and choose the installation folder. It installs for your Windows account and creates a desktop shortcut.
+4. Launch Ryzen Controller from the shortcut.
 
-Releases include SHA256SUMS.txt. Every successful master push or manual master build publishes a new numbered release. Pull requests produce Actions artifacts only. This is an unsigned Windows x64 application folder. Windows may show a publisher warning.
+The ZIP is also available for manual extraction. Keep all extracted files together when using it.
+
+Releases include SHA256SUMS.txt. Every successful master push or manual master build publishes a new numbered release. Pull requests produce Actions artifacts only. The installer and application are unsigned Windows x64 builds. Windows may show a publisher warning.
 
 ## Features
 

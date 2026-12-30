@@ -11,8 +11,9 @@
     "test:ci": "react-scripts test --watchAll=false --runInBand",
     "build": "node scripts/check-public.js && react-scripts build",
     "pack:win": "node node_modules/electron/install.js && electron-builder --win --x64 --dir --publish never --config.electronDist=node_modules/electron/dist && node scripts/check-windows.js",
-    "dist:win": "run-s build pack:win",
-    "dist:linux": "npm run build && electron-builder --linux --publish never"
+    "dist:win": "run-s build pack:win installer:win",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "installer:win": "electron-builder --win nsis --x64 --prepackaged dist/win-unpacked --publish never"
   },
   "main": "public/electron.js",
   "private": true,
@@ -106,6 +107,17 @@
     },
     "win": {
       "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "artifactName": "Ryzen-Controller-Setup-x64.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "./build/icons/installer.ico",
+      "createDesktopShortcut": true,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
     }
   },
   "husky": {
