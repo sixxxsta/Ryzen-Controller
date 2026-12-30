@@ -134,8 +134,26 @@ const registerIpcHandlers = () => {
   if (process.platform === "win32") {
     const power = require("./windowsPower").createPowerManager(electronSettings);
     const monitor = require("./windowsMonitor").createMonitor();
-    const game = require("./windowsGame").createGameRule(power, state => {
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("windows:gameChanged", state);
+    const game = require("./windowsGame").createGameRule(
+      power,
+      state => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("windows:gameChanged", state);
+      },
+      undefined,
+      electronSettings
+    );
+    const recovery = game.recover();
+    ipcMain.on("windows:tray", (event, profiles, ru) => {
+      if (!isTrustedRenderer(event) || !tray) return;
+      require("./windowsTray").installTray({
+        tray,
+        Menu,
+        power,
+        window: mainWindow,
+        profiles,
+        ru,
+        quit: () => app.quit(),
+      });
     });
     let quitting = false;
     app.on("before-quit", event => {
@@ -153,8 +171,9 @@ const registerIpcHandlers = () => {
         })
         .finally(() => app.quit());
     });
-    ipcMain.handle("windows:game", (event, request) => {
+    ipcMain.handle("windows:game", async (event, request) => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
+      await recovery;
       if (request?.action === "status") return game.status();
       if (request?.action === "start") return game.start(request);
       if (request?.action === "stop") return game.stop();
@@ -163,6 +182,9 @@ const registerIpcHandlers = () => {
     ipcMain.handle("windows:sample", event => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
       return monitor.sample(powerMonitor.isOnBatteryPower());
+    });
+    ipcMain.on("windows:background", (event, enabled) => {
+      if (isTrustedRenderer(event)) event.sender.setBackgroundThrottling(enabled !== true);
     });
     ipcMain.on("windows:stopMonitor", event => {
       if (isTrustedRenderer(event)) monitor.stop();
@@ -182,6 +204,7 @@ const registerIpcHandlers = () => {
     ipcMain.handle("windows:power", async (event, request) => {
       if (!isTrustedRenderer(event)) throw new Error("Untrusted IPC sender.");
       try {
+        await recovery;
         if (game.status() && request?.action === "activate") return { error: "gameBusy" };
         return { result: await power.perform(request, chooseFile) };
       } catch (error) {

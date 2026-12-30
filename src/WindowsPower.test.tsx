@@ -2,6 +2,8 @@ import * as React from "react";
 import { act } from "react-dom/test-utils";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { newerRelease } from "./components/WindowsUpdates";
+import { recordSample, SampleProvider } from "./components/WindowsMonitor";
 import Scene from "./scenes/Scene";
 import { SysInfoProvider } from "./contexts/SysInfoContext";
 import { getTranslation } from "./contexts/LocaleContext";
@@ -23,7 +25,9 @@ function renderScene(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <SysInfoProvider>
-        <Scene />
+        <SampleProvider>
+          <Scene />
+        </SampleProvider>
       </SysInfoProvider>
     </MemoryRouter>
   );
@@ -144,4 +148,20 @@ test("plan manager does not activate a plan just by opening the page", async () 
   expect(await view.findByText("Balanced")).toBeInTheDocument();
   expect(request).toHaveBeenCalledTimes(1);
   expect(request).toHaveBeenCalledWith({ action: "read" });
+});
+test("release numbers compare numerically and include retries", () => {
+  expect(newerRelease("build-9-1", "build-10-1")).toBe(true);
+  expect(newerRelease("build-10-1", "build-10-2")).toBe(true);
+  expect(newerRelease("build-10-2", "build-10-1")).toBe(false);
+  expect(newerRelease("build-10-1", "build-10-1")).toBe(false);
+  expect(newerRelease("", "build-4-1")).toBeNull();
+  expect(() => newerRelease("build-2-1", "unexpected")).toThrow();
+});
+test("monitor retains the last hour and drops data after a backwards clock jump", async () => {
+  const sample = await bridge.sample();
+  const old = { ...sample, time: sample.time - 3600001 };
+  const recent = { ...sample, time: sample.time - 3599000 };
+  const history = recordSample([old, recent], sample);
+  expect(history).toEqual([recent, sample]);
+  expect(recordSample(history, old)).toEqual([old]);
 });

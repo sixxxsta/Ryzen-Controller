@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, useLocation, useHistory } from "react-router-dom";
 import { Icon } from "../components/WindowsShell";
 import { PlanManager, WindowsControls } from "../components/WindowsControls";
-import { MetricCard, MonitorPage, useSamples } from "../components/WindowsMonitor";
+import { MetricCard, MonitorPage, useMonitor } from "../components/WindowsMonitor";
 import t, { boostModes } from "../locales/windows";
 
 const titles: Record<string, string> = {
@@ -74,7 +74,7 @@ export default function WindowsPowerScene() {
   const [notice, setNotice] = React.useState<Event>();
   const mounted = React.useRef(true);
   const sequence = React.useRef(0);
-  const samples = useSamples(["/status", "/monitor", "/diagnostics"].includes(pathname));
+  const samples = useMonitor();
   const { latest } = samples;
   const report = React.useCallback((message: string, failed = false) => {
     const event = { message, failed, time: new Date().toLocaleTimeString() };
@@ -119,6 +119,7 @@ export default function WindowsPowerScene() {
         if (mounted.current) setRule(value);
       })
       .catch(() => report(t.gameFailed, true));
+    const stopTray = bridge.onProfileChange(() => run({ action: "read" }));
     const unsubscribe = bridge.onGameChange(value => {
       setRule(value);
       const message = value ? (value.error ? t.gameFailed : value.previous ? t.running : t.watching) : t.gameStopped;
@@ -128,6 +129,7 @@ export default function WindowsPowerScene() {
     });
     return () => {
       mounted.current = false;
+      stopTray();
       unsubscribe();
     };
   }, [run, report]);

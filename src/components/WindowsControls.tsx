@@ -1,6 +1,6 @@
 import * as React from "react";
 import t, { boostModes } from "../locales/windows";
-import AppVersion from "../contexts/AppVersion";
+import { readProfiles, saveProfiles, Profile, templates } from "../windowsProfiles";
 
 export type PowerAction = (request: PowerRequest) => void;
 
@@ -60,21 +60,11 @@ function PolicyEditor({
   );
 }
 
-const profileKey = AppVersion.string + ".windowsProfiles";
-type Profile = { name: string; policy: CpuPolicy };
-const templates: Profile[] = [
-  { name: t.quiet, policy: { ac: { min: 5, max: 85, boost: 0 }, dc: { min: 5, max: 70, boost: 0 } } },
-  { name: t.balanced, policy: { ac: { min: 5, max: 100, boost: 1 }, dc: { min: 5, max: 90, boost: 0 } } },
-  { name: t.game, policy: { ac: { min: 5, max: 100, boost: 2 }, dc: { min: 5, max: 100, boost: 1 } } },
-];
-
 export function WindowsControls({ state, run, busy }: { state: PowerState; run: PowerAction; busy: boolean }) {
   const { policy, backup, id } = state;
   const [draft, setDraft] = React.useState(state.preview || policy);
   const [name, setName] = React.useState("");
-  const [profiles, setProfiles] = React.useState<Profile[]>(
-    () => window.ryzenController.settings.get(profileKey) || []
-  );
+  const [profiles, setProfiles] = React.useState<Profile[]>(readProfiles);
   const dirty = JSON.stringify(draft) !== JSON.stringify(policy);
   const active = state.plans.find(p => p.active);
   const load = React.useCallback(
@@ -98,7 +88,7 @@ export function WindowsControls({ state, run, busy }: { state: PowerState; run: 
     return () => window.removeEventListener("keydown", preview);
   }, [busy, load]);
   function save(list: Profile[]) {
-    window.ryzenController.settings.set(profileKey, list);
+    saveProfiles(list);
     setProfiles(list);
     setName("");
   }

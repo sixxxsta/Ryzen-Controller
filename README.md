@@ -24,8 +24,9 @@ Releases include SHA256SUMS.txt. Every successful master push or manual master b
 - Original settings saved before the first CPU change to each plan, restoration, write verification and rollback after partial failures.
 - Power plan search and grouping by name while preserving GUIDs. Equal names can contain different settings. No automatic deletion.
 - JSON import and export of CPU settings. Import fills the editor for review. Full-plan .pow operations can require elevated permissions.
-- Session-only game rule checking a process every six seconds. Restores the previous plan on game exit, disabling or normal application exit. Manual changes take precedence. A crash or forced exit can leave the gaming plan active.
-- CPU utilization, Windows frequency counter, RAM and one minute of graphs. Sampling pauses while hidden or outside monitoring views.
+- Session-only game rule checking a process every six seconds. Restores the previous plan on game exit, disabling or normal application exit. Manual changes take precedence. After a crash, the controller checks its pending switch on the next launch. If the gaming plan is still active, it restores the prior plan once the game has stopped. This applies only to switches made by the game rule.
+- Right-click the tray icon to apply a built-in or saved CPU profile immediately to the active Windows plan. This updates both AC and battery policies. Use the CPU editor for a preview or to restore the original settings.
+- CPU utilization, Windows frequency counter and RAM. Choose a 1, 5, 15, 30 or 60 minute graph. History stays in memory for up to an hour and clears when the renderer closes or reloads. Background recording is optional and lasts for the session. By default sampling pauses when hidden or outside monitoring views.
 - Local RyzenAdj preset editing, diagnostics and Russian and English Windows labels.
 
 ## Limits and migration
@@ -36,7 +37,7 @@ Temperature and CPU package power require an existing Libre Hardware Monitor WMI
 
 Old installations can still contain WinRing0. This build does not uninstall them or remove scheduled tasks. Keep Defender enabled and leave quarantined files in quarantine. Legacy Windows RyzenAdj paths and automatic preset triggers are ignored. Toggle startup in Settings to replace old autostart registration.
 
-The old online preset service and automatic update queries have been removed. Profiles stay local. Download updates through GitHub Releases. Managed PCs may restrict power plan changes.
+Profiles stay local. Settings can check GitHub Releases manually or automatically at startup if enabled. Published Windows builds compare the build number and retry number. Local builds show the latest published build. Download and installation are manual. Managed PCs may restrict power plan changes.
 
 ## Development
 

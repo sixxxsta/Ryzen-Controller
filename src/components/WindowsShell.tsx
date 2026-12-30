@@ -5,6 +5,10 @@ import LightModeContext from "../contexts/LightModeContext";
 import AppVersion from "../contexts/AppVersion";
 import t from "../locales/windows";
 
+import { buildTag, useUpdates, Updates } from "./WindowsUpdates";
+import { SampleProvider } from "./WindowsMonitor";
+import { syncTray } from "../windowsProfiles";
+
 const paths = {
   status: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   controls: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
@@ -46,7 +50,11 @@ const pages = [
   ["settings", t.settings],
 ] as const;
 export default function WindowsShell({ children }: { children: React.ReactNode }) {
+  React.useEffect(() => {
+    syncTray();
+  }, []);
   const { pathname } = useLocation();
+  const updates = useUpdates();
   const theme = React.useContext(LightModeContext);
   const page = ["/cpu", "/gpu", "/power"].includes(pathname) ? "presets" : pathname.slice(1) || "status";
   return (
@@ -81,10 +89,20 @@ export default function WindowsShell({ children }: { children: React.ReactNode }
             <Icon name="lang" />
             {t.lang}
           </button>
-          <small>Ryzen Controller　v{AppVersion.semver}</small>
+          {updates.latest && (
+            <button onClick={updates.open}>
+              {t.viewRelease} · {updates.latest}
+            </button>
+          )}
+          <small>
+            Ryzen Controller　v{AppVersion.semver} {buildTag}
+          </small>
         </div>
       </aside>
-      <main className="rc-main">{children}</main>
+      <main className="rc-main">
+        {page === "settings" && <Updates updates={updates} />}
+        <SampleProvider>{children}</SampleProvider>
+      </main>
     </div>
   );
 }

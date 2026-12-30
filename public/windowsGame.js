@@ -11,12 +11,14 @@ async function running(exe) {
   return stdout.split(/\r?\n/).some(line => line.toLowerCase().startsWith('"' + exe.toLowerCase() + '",'));
 }
 
-// Session only. Track a single process name and never undo a manual change.
-function createGameRule(power, notify, detect = running) {
+const recoveryKey = "windowsPendingGame";
+const validExe = exe => typeof exe === "string" && /^[a-z0-9][a-z0-9._ -]{0,100}\.exe$/i.test(exe);
+function createGameRule(power, notify, detect = running, store = new Map()) {
   let rule = null,
     timer,
     pending;
   function publish(value) {
+    if (!value?.previous) store.delete(recoveryKey);
     rule = value;
     notify(rule);
     return rule;
@@ -32,12 +34,18 @@ function createGameRule(power, notify, detect = running) {
       if ((await power.active()) !== rule.target) return publish(null);
       if (!found) {
         await restore();
-        publish({ ...rule, previous: null });
+        publish(rule.recovering ? null : { ...rule, previous: null });
       }
     } else if (found) {
       const previous = await power.active();
       if (previous !== rule.target) {
-        rule = { ...rule, previous };
+        // Write ahead so an abrupt exit immediately after /setactive is recoverable.
+        const entry = { exe: rule.exe, target: rule.target, previous };
+        store.set(recoveryKey, entry);
+        const saved = store.get(recoveryKey);
+        if (!saved || saved.previous !== previous || saved.target !== rule.target || saved.exe !== rule.exe)
+          throw new Error("backup");
+        rule = entry;
         await power.activate(previous, rule.target);
         publish(rule);
       }
@@ -60,7 +68,7 @@ function createGameRule(power, notify, detect = running) {
     pending = poll();
   }
   async function start({ exe, target }) {
-    if (rule || typeof exe !== "string" || !/^[a-z0-9][a-z0-9._ -]{0,100}\.exe$/i.test(exe)) throw new Error("invalid");
+    if (rule || !validExe(exe)) throw new Error("invalid");
     const { plans } = await power.perform({ action: "read" });
     if (rule || !plans.some(p => p.id === target && !p.active)) throw new Error("invalid");
     publish({ exe, target, previous: null });
@@ -74,7 +82,30 @@ function createGameRule(power, notify, detect = running) {
     await restore();
     return publish(null);
   }
-  return { start, stop, status: () => rule };
+  async function recover() {
+    const saved = store.get(recoveryKey);
+    if (!saved || rule) return;
+    const { exe, previous, target } = saved;
+    const valid = value => typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+    if (!validExe(exe) || !valid(previous) || !valid(target) || previous === target) {
+      store.delete(recoveryKey);
+      return;
+    }
+    rule = { exe, previous, target, recovering: true };
+    async function resume() {
+      if ((await power.active()) !== target) return publish(null);
+      if (await detect(exe)) {
+        publish(rule);
+        timer = setTimeout(schedule, 6000);
+      } else {
+        await restore();
+        publish(null);
+      }
+    }
+    pending = resume().catch(() => publish({ ...rule, error: true }));
+    await pending;
+  }
+  return { start, stop, recover, status: () => rule };
 }
 
 module.exports = { createGameRule };

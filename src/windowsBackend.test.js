@@ -197,3 +197,75 @@ test("failed full export keeps the selected destination intact", async () => {
   await expect(f.manager.perform({ action: "export", id, target: id }, async () => target)).rejects.toThrow();
   expect(f.writes[0][1]).not.toBe(target);
 });
+test("applying a tray profile backs up the active policy and restores it", async () => {
+  const { applyProfile } = require("../public/windowsTray");
+  const f = fixture();
+  const state = await applyProfile(f.manager, { policy: quiet });
+  expect(state.policy).toEqual(quiet);
+  expect(state.backup).toEqual(initial);
+  expect((await f.manager.perform({ action: "restore", id, expected: quiet })).policy).toEqual(initial);
+});
+
+test("restarting after the game ends restores the plan once", async () => {
+  const f = fixture();
+  const journal = new Map();
+  const original = createGameRule(
+    f.manager,
+    () => {},
+    async () => true,
+    journal
+  );
+  await original.start({ exe: "cs2.exe", target: other });
+  const snapshot = new Map(journal);
+  await original.stop();
+  await f.manager.activate(id, other);
+  const restored = createGameRule(
+    f.manager,
+    () => {},
+    async () => false,
+    snapshot
+  );
+  await restored.recover();
+  expect(await f.manager.active()).toEqual(id);
+  expect(snapshot.size).toBe(0);
+  expect(restored.status()).toBeNull();
+});
+test("recovery waits for a running game and respects a manual switch", async () => {
+  const f = fixture();
+  await f.manager.activate(id, other);
+  const entry = { exe: "cs2.exe", previous: id, target: other };
+  const store = new Map([["windowsPendingGame", entry]]);
+  const restored = createGameRule(
+    f.manager,
+    () => {},
+    async () => true,
+    store
+  );
+  await restored.recover();
+  expect(await f.manager.active()).toEqual(other);
+  await f.manager.activate(other, id);
+  await restored.stop();
+  expect(f.writes).toHaveLength(2);
+  expect(store.size).toBe(0);
+  store.set("windowsPendingGame", entry);
+  await restored.recover();
+  expect(restored.status()).toBeNull();
+  expect(f.writes).toHaveLength(2);
+});
+test("failed recovery keeps the plan for retry", async () => {
+  const f = fixture(i => i === 2);
+  await f.manager.activate(id, other);
+  const store = new Map([["windowsPendingGame", { exe: "cs2.exe", previous: id, target: other }]]);
+  const restored = createGameRule(
+    f.manager,
+    () => {},
+    async () => false,
+    store
+  );
+  await restored.recover();
+  expect(restored.status().error).toBe(true);
+  expect(store.size).toBe(1);
+  await restored.stop();
+  expect(await f.manager.active()).toBe(id);
+  expect(store.size).toBe(0);
+});

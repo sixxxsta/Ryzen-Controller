@@ -46,7 +46,10 @@ interface Window {
       request: { action: "status" | "stop" } | { action: "start"; exe: string; target: string }
     ): Promise<GameRule | null>;
     onGameChange(callback: (rule: GameRule | null) => void): () => void;
+    setTray(profiles: { name: string; policy: CpuPolicy }[], ru: boolean): void;
+    onProfileChange(callback: () => void): () => void;
     sample(): Promise<MonitorSample>;
+    backgroundMonitoring(enabled: boolean): void;
     stopMonitor(): void;
     openPowerSettings(): Promise<void>;
     executeRyzenAdj(args: Array<string>): Promise<string>;

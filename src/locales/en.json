@@ -207,5 +207,17 @@
   "statusScene.tableValue": "Current value",
   "statusScene.tableMaxValue": "Max. value",
   "statusScene.failed": "Failed to fetch data from ryzenadj. Please check your settings",
-  "statusScene.permissions": "Error accessing data. Make sure Ryzen Controller is running as Administrator"
+  "statusScene.permissions": "Error accessing data. Make sure Ryzen Controller is running as Administrator",
+  "windows.minutes": "min",
+  "windows.period": "History range",
+  "windows.background": "Background recording",
+  "windows.updates": "Updates",
+  "windows.checking": "Checking GitHub…",
+  "windows.checkNow": "Check for updates",
+  "windows.autoCheck": "Check GitHub Releases on startup",
+  "windows.updateAvailable": "New build available",
+  "windows.viewRelease": "Open release",
+  "windows.checkFailed": "GitHub check failed. Try again later.",
+  "windows.lastBuild": "Latest published build",
+  "windows.upToDate": "Up to date"
 }

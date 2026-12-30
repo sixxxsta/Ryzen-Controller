@@ -205,5 +205,17 @@
   "statusScene.showRawData": "Показать исходные данные",
   "statusScene.tableParameter": "Параметр",
   "statusScene.tableValue": "Текущее значение",
-  "statusScene.tableMaxValue": "Макс. значение"
+  "statusScene.tableMaxValue": "Макс. значение",
+  "windows.minutes": "мин",
+  "windows.period": "Период истории",
+  "windows.background": "Запись в фоне",
+  "windows.updates": "Обновления",
+  "windows.checking": "Проверка GitHub…",
+  "windows.checkNow": "Проверить обновления",
+  "windows.autoCheck": "Проверять GitHub Releases при запуске",
+  "windows.updateAvailable": "Доступна новая сборка",
+  "windows.viewRelease": "Открыть релиз",
+  "windows.checkFailed": "Не удалось проверить GitHub. Повторите позже.",
+  "windows.lastBuild": "Последняя опубликованная сборка",
+  "windows.upToDate": "Установлена актуальная сборка"
 }

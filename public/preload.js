@@ -29,7 +29,14 @@ contextBridge.exposeInMainWorld("ryzenController", {
     ipcRenderer.on("windows:gameChanged", listener);
     return () => ipcRenderer.removeListener("windows:gameChanged", listener);
   },
+  setTray: (profiles, ru) => ipcRenderer.send("windows:tray", toIpcValue(profiles), ru),
+  onProfileChange: callback => {
+    const listener = () => callback();
+    ipcRenderer.on("windows:profileChanged", listener);
+    return () => ipcRenderer.removeListener("windows:profileChanged", listener);
+  },
   sample: () => ipcRenderer.invoke("windows:sample"),
+  backgroundMonitoring: enabled => ipcRenderer.send("windows:background", enabled),
   stopMonitor: () => ipcRenderer.send("windows:stopMonitor"),
   openPowerSettings: () => ipcRenderer.invoke("windows:powerSettings"),
   executeRyzenAdj: args =>

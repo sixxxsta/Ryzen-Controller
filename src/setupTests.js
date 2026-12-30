@@ -29,6 +29,8 @@ window.ryzenController = {
         backup: null,
       },
     }),
+  setTray: () => undefined,
+  onProfileChange: () => () => undefined,
   sample: () =>
     Promise.resolve({
       cpu: "AMD Ryzen",
@@ -44,6 +46,7 @@ window.ryzenController = {
     }),
   game: () => Promise.resolve(null),
   onGameChange: () => () => undefined,
+  backgroundMonitoring: () => undefined,
   stopMonitor: () => undefined,
   openPowerSettings: () => Promise.resolve(),
   executeRyzenAdj: () => Promise.resolve(""),

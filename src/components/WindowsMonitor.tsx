@@ -1,16 +1,33 @@
 import * as React from "react";
 import t from "../locales/windows";
+import { useLocation } from "react-router-dom";
 
 type Metric = "load" | "temperature" | "watts" | "frequency" | "memory";
 const labels = { load: t.cpu, temperature: t.temp, watts: t.watts, frequency: t.freq, memory: t.ram };
 const units = { load: "%", frequency: "GHz", temperature: "°C", watts: "W", memory: "%" };
 
-export function useSamples(enabled: boolean) {
-  const [history, setHistory] = React.useState<MonitorSample[]>([]);
+const intervals = [1, 5, 15, 30, 60];
+export function recordSample(history: MonitorSample[], sample: MonitorSample) {
+  const cutoff = sample.time - 3600000;
+  const start = history.findIndex(s => s.time >= cutoff);
+  const last = history[history.length - 1];
+  if (!last || start < 0 || last.time > sample.time) return [sample];
+  return [...history.slice(Math.max(start, history.length - 2400)), sample];
+}
+function useSamples(enabled: boolean) {
+  const [minutes, setMinutes] = React.useState(5);
+  const [background, setBackground] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
+  React.useEffect(() => {
+    if (!background || paused) return;
+    window.ryzenController.backgroundMonitoring(true);
+    return () => window.ryzenController.backgroundMonitoring(false);
+  }, [background, paused]);
+  const [history, setHistory] = React.useState<MonitorSample[]>([]);
+
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => {
-    if (!enabled || paused) return;
+    if ((!enabled && !background) || paused) return;
     let timer: ReturnType<typeof setTimeout>;
     let generation = 0;
     async function poll(token: number) {
@@ -19,7 +36,7 @@ export function useSamples(enabled: boolean) {
         const sample = await window.ryzenController.sample();
         if (token !== generation) return;
         delay = sample.onBattery ? 3000 : 1500;
-        setHistory(prev => [...prev.filter(s => sample.time - s.time < 60000), sample].slice(-42));
+        setHistory(prev => recordSample(prev, sample));
         setFailed(false);
       } catch {
         if (token === generation) setFailed(true);
@@ -32,24 +49,40 @@ export function useSamples(enabled: boolean) {
       window.ryzenController.stopMonitor();
     }
     function visibility() {
-      if (document.hidden) stop();
+      if (document.hidden && !background) stop();
       else poll(++generation);
     }
     visibility();
-    document.addEventListener("visibilitychange", visibility);
+    if (!background) document.addEventListener("visibilitychange", visibility);
     return () => {
       document.removeEventListener("visibilitychange", visibility);
       stop();
     };
-  }, [enabled, paused]);
+  }, [enabled, paused, background]);
   return {
     history,
+    minutes,
+    setMinutes,
+    background,
+    setBackground,
     latest: history[history.length - 1],
     paused,
     failed,
     toggle: () => setPaused(!paused),
     reset: () => setHistory([]),
   };
+}
+
+const SampleContext = React.createContext<ReturnType<typeof useSamples> | null>(null);
+export function SampleProvider({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const samples = useSamples(["/status", "/monitor", "/diagnostics"].includes(pathname));
+  return <SampleContext.Provider value={samples}>{children}</SampleContext.Provider>;
+}
+export function useMonitor() {
+  const value = React.useContext(SampleContext);
+  if (!value) throw new Error("Missing SampleProvider");
+  return value;
 }
 
 function Chart({ history, metric, seconds }: { history: MonitorSample[]; metric: Metric; seconds: number }) {
@@ -107,14 +140,17 @@ export function MetricCard({
   samples,
   metric,
   chart = false,
+  minutes = 1,
 }: {
   samples: ReturnType<typeof useSamples>;
   metric: Metric;
   chart?: boolean;
+  minutes?: number;
 }) {
-  const { latest, history } = samples;
+  const { latest } = samples;
+  const history = chart && latest ? samples.history.filter(s => latest.time - s.time <= minutes * 60000) : [];
   const value = latest?.[metric];
-  const seconds = latest ? Math.max(5, Math.ceil((latest.time - history[0].time) / 1000)) : 5;
+  const seconds = latest && history.length ? Math.max(5, Math.ceil((latest.time - history[0].time) / 1000)) : 5;
   const format = (n: number) => (metric === "frequency" ? (n / 1000).toFixed(2) : String(Math.round(n * 10) / 10));
   return (
     <section className={"rc-card rc-metric rc-" + metric}>
@@ -130,9 +166,7 @@ export function MetricCard({
         <>
           <Chart history={history} metric={metric} seconds={seconds} />
           <div className="rc-row rc-small">
-            <span>
-              −{seconds} {t.sec}
-            </span>
+            <span>−{seconds < 120 ? seconds + " " + t.sec : Math.round(seconds / 6) / 10 + " " + t.minutes}</span>
             <span>{samples.paused ? t.latest : t.now}</span>
           </div>
         </>
@@ -154,12 +188,26 @@ export function MonitorPage({ samples }: { samples: ReturnType<typeof useSamples
   return (
     <>
       <div className="rc-actions">
+        <select
+          aria-label={t.period}
+          value={samples.minutes}
+          onChange={event => samples.setMinutes(Number(event.target.value))}
+        >
+          {intervals.map(n => (
+            <option key={n} value={n}>
+              {n} {t.minutes}
+            </option>
+          ))}
+        </select>
+        <button aria-pressed={samples.background} onClick={() => samples.setBackground(!samples.background)}>
+          {t.background} · {samples.background ? t.on : t.off}
+        </button>
         <button onClick={samples.toggle}>{samples.paused ? t.resume : t.pause}</button>
         <button onClick={samples.reset}>{t.resetHistory}</button>
       </div>
       <div className="rc-grid">
         {(["load", "memory", "frequency", "temperature", "watts"] as const).map(metric => (
-          <MetricCard key={metric} samples={samples} metric={metric} chart />
+          <MetricCard key={metric} samples={samples} metric={metric} chart minutes={samples.minutes} />
         ))}
         <div className="rc-card rc-help">
           <p>{t.freqNote}</p>
